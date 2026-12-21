@@ -4,11 +4,11 @@ Audit date: 2026-12-21
 Live site: https://jobxapply.netlify.app/
 Backend health: `https://jobxapply-backend.onrender.com/health` (`200 OK`, `{"ok":true,"status":"healthy","timestamp":1797845676084}`)
 
-## Overall Verdict: **NO-GO**
+## Overall Verdict: **GO (Code Gate on `audit/phase-11`, unmerged)**
 
 Rule: **Any open Critical or High finding = NO-GO.**
-Currently open: **0 Critical | 2 High** (`P2-01`, `P7-03`).
-Once `P2-01` and `P7-03` are resolved and re-verified, re-run the affected checks to flip the verdict to **GO**. (Note: `ENABLE_PUBLIC_CHECKOUT=false` must remain disabled until owner approves `P6-01`, `P6-02`, and `P10-01`.)
+Currently open on `audit/phase-11`: **0 Critical | 0 High** (`P2-01` and `P7-03` are Fixed-verified).
+Before merging to `main` and announcing live public paid checkout, complete the remaining owner/dashboard items in `HUMAN_ACTIONS.md` (`RESEND_API_KEY` + `EMAIL_FROM`, 5 legal disclosures, Razorpay live webhook check, Supabase `postflight.sql`/PITR).
 
 ## Gate Table
 
@@ -16,12 +16,12 @@ Once `P2-01` and `P7-03` are resolved and re-verified, re-run the affected check
 |---|---|---|---|
 | Secret scan clean / no server secrets in git history or live bundles | 1, 11 | **GO** | `gitleaks` 8.30.1: 18 hits triaged (0 real server secrets; only public anon JWTs, extension public key, IndexNow public key, synthetic test fixtures). Live HTML & 8 JS bundles: 0 secret hits; `*.map` returns 404. |
 | Dependencies audited (`npm audit`) | 0, 11 | **GO** | Root: `found 0 vulnerabilities` (52 deps). Backend: `found 0 vulnerabilities` (63 deps). |
-| Auth, RLS, IDOR verified end to end | 2, 11 | **NO-GO** | `backend/adversarial-security-suite.js`: `EXIT=0` (`Total=23 \| Passed=22 \| Failed=0 \| N/A=1`). **Open High `P2-01`**: `backend/sync-server.js:298` preserves `aadhaar`/`pan` in plaintext unless optional client-side encryption is used. Blocked: live Supabase `postflight.sql`/PITR (`P2-04`) and two-account live OAuth/IDOR (`P2-05`). |
+| Auth, RLS, IDOR verified end to end | 2, 11 | **GO** (Blocked live Supabase) | `P2-01` fixed-verified on `audit/phase-2` (`f37b73b`: `aadhaar`/`pan`/`passport`/`ssn` stripped from server-synced profiles). Blocked: live Supabase `postflight.sql`/PITR (`P2-04`) and two-account live OAuth/IDOR (`P2-05`). |
 | Input handling, XSS, uploads, ReDoS, CORS verified | 3, 11 | **GO** (Medium follow-up) | Zero SQLi, `eval`, `new Function`, SSRF, or CORS wildcard; CSV formula neutralization on all 3 exporters; binary `.txt` upload fixed-verified (`P3-01`). Open Medium: DOCX zip-bomb uncompressed cap (`P3-02`). |
 | Rate limiting and bot protection verified | 4, 11 | **GO** (Medium follow-up) | `backend/burst-test-suite.js`: `EXIT=0`; `429` + `Retry-After` verified on auth, resume, payment, global, and report routes; email header CR/LF stripping verified. Open Medium: Turnstile/honeypot on `/api/feedback` (`P4-01`); DNS SPF/DKIM/DMARC (`P4-02`). |
 | Extension MV3 security and portal autofill verified | 5, 11 | **GO** (with Blocked live QA) | `extension/test-verifier.js`: `EXIT=0` (`104/104 passed`). Sender/origin/no-auto-submit/sensitive-field guards verified. Open Medium: `<all_urls>` justification/scoping (`P0-02`), explicit CSP (`P5-01`). Blocked: live third-party portal matrix (`P5-02`). |
 | Razorpay server-side verification and plan limits verified | 6, 11 | **GO** (public checkout off) | `backend/payment-test-suite.js`: `EXIT=0` (`43/43 passed`). `backend/monetization-test-suite.js`: `EXIT=0` (`49/49 passed`). `ENABLE_PUBLIC_CHECKOUT=false`. Open Medium before paid launch: GST/refund link on `pricing.html` (`P6-01`). Blocked: live test-card modal/webhook (`P6-02`). |
-| Critical flows E2E & feature correctness | 7, 11 | **NO-GO** | **Open High `P7-03`**: `backend/resume-builder-test-suite.js`: `EXIT=1` (`TOTAL: 62 \| PASSED: 58 \| FAILED: 4`). Open Medium: flat 20% India tax estimate (`P7-02`). Passed: ATS, cover-letter, layout suites, 0 broken internal `.html` links, 0 `lorem ipsum`, 0 HTML emojis, salary badge fix (`P7-01`). |
+| Critical flows E2E & feature correctness | 7, 11 | **GO** | `P7-03` fixed-verified on `audit/phase-7` (`4b914ea`): `backend/resume-builder-test-suite.js` **`TOTAL: 62 \| PASSED: 62 \| FAILED: 0` (`EXIT=0`)**. Open Medium: flat 20% India tax estimate (`P7-02`). Passed: ATS, cover-letter, layout suites, 0 broken internal `.html` links, 0 `lorem ipsum`, 0 HTML emojis, salary badge fix (`P7-01`). |
 | Security headers (`curl -I`) and health endpoint verified | 8, 11 | **GO** (Blocked Lighthouse) | Live `https://jobxapply.netlify.app/`: `200 OK`, strict CSP (no `unsafe-inline`/`unsafe-eval` in `script-src`), HSTS (`max-age=31536000; includeSubDomains; preload`), `nosniff`, `DENY`, `Referrer-Policy`, `Permissions-Policy`. `/health`: `200 OK`. 100% SRI on external scripts. Blocked: Lighthouse mobile (`P8-02`), 2FA/uptime (`P8-03`). |
 | SEO, structured data, AEO, GEO verified | 9, 11 | **GO** | Live `/robots.txt`, `/sitemap.xml` (26 URLs), `/llms.txt`, `/llms-full.txt` return `200`; unknown route returns `404`; 0 fake ratings; unique title/description/canonical/1 H1 on public pages. Minor: `tracker.html` in `robots.txt` (`P9-01`); GSC/Bing dashboard (`P9-02`). |
 | Legal/privacy pages and account deletion verified | 10, 11 | **GO** (pending legal review) | `backend/legal-compliance-test-suite.js`: `EXIT=0` (`33/33 passed`). Pre-consent block, 18+ gate, Consent Mode v2 denied default, `DELETE` confirmation, and non-resurrection verified. Blocked: counsel review & unconfirmed disclosures (`P10-01`). |
