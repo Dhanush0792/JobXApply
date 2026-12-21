@@ -439,26 +439,133 @@
       openStoredDraft(target);
     }
 
+    function formatDraftUpdated(ts) {
+      if (!ts) return "Not saved yet";
+      const diffMin = Math.floor((Date.now() - Number(ts)) / 60000);
+      if (diffMin < 1) return "Just now";
+      if (diffMin < 60) return diffMin + "m ago";
+      const diffHr = Math.floor(diffMin / 60);
+      if (diffHr < 24) return diffHr + "h ago";
+      try {
+        return new Date(Number(ts)).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+      } catch (_) {
+        return "Recently";
+      }
+    }
+
     function renderGeneratedResumesList() {
       const list = document.getElementById("generated-resumes-list");
       const store = window.JobXApplyResumeStudio.loadAllDrafts(getActiveUserId());
       list.replaceChildren();
-      for (const entry of store.drafts) {
+      if (!store.drafts.length) {
+        const empty = document.createElement("div");
+        empty.className = "cd";
+        empty.style.cssText = "grid-column:1/-1;text-align:center;padding:28px;color:#5F7089;";
+        empty.textContent = "No saved resumes yet. Click + Create New Resume to start.";
+        list.append(empty);
+        return;
+      }
+      const sorted = [...store.drafts].sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
+      for (const entry of sorted) {
+        const d = entry.draft || {};
+        const tplId = String(d.templateId || "F01").toUpperCase();
+        const isActive = entry.id === store.activeDraftId;
         const card = document.createElement("div");
         card.className = "cd";
+        card.style.cssText = "display:flex;flex-direction:column;gap:10px;padding:16px 18px;border:1px solid " +
+          (isActive ? "#635BFF" : "#E3E8EE") + ";border-radius:14px;background:#fff;box-shadow:" +
+          (isActive ? "0 0 0 1px rgba(99,91,255,.18)" : "0 1px 2px rgba(10,37,64,.04)") + ";";
+
+        const top = document.createElement("div");
+        top.style.cssText = "display:flex;justify-content:space-between;align-items:flex-start;gap:8px;";
+        const titleWrap = document.createElement("div");
+        titleWrap.style.cssText = "min-width:0;";
         const name = document.createElement("h3");
         name.textContent = entry.title || "Resume draft";
+        name.style.cssText = "margin:0;font-size:15px;font-weight:600;color:#0A2540;line-height:1.3;overflow-wrap:anywhere;";
+        const meta = document.createElement("div");
+        const levelLabel = d.careerLevel === "experienced" ? "Experienced" : "Fresher";
+        const rolePart = d.targetRole && d.targetRole !== entry.title ? d.targetRole + " · " : "";
+        meta.textContent = `${rolePart}${levelLabel} · Updated ${formatDraftUpdated(entry.updatedAt)}`;
+        meta.style.cssText = "font-size:11.5px;color:#5F7089;margin-top:4px;line-height:1.4;";
+        titleWrap.append(name, meta);
+
+        const badges = document.createElement("div");
+        badges.style.cssText = "display:flex;gap:4px;flex-shrink:0;align-items:center;";
+        const tplBadge = document.createElement("span");
+        tplBadge.textContent = tplId;
+        tplBadge.style.cssText = "font:600 10.5px/1 ui-monospace,Menlo,monospace;padding:4px 7px;border-radius:6px;background:#EDEBFF;color:#4F46E5;";
+        badges.append(tplBadge);
+        if (isActive) {
+          const activeBadge = document.createElement("span");
+          activeBadge.textContent = "Active";
+          activeBadge.style.cssText = "font:600 10px/1 system-ui,sans-serif;padding:4px 7px;border-radius:999px;background:#DCFCE7;color:#166534;";
+          badges.append(activeBadge);
+        }
+        top.append(titleWrap, badges);
+
+        const actions = document.createElement("div");
+        actions.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:8px;border-top:1px solid #F1F5F9;";
+
         const open = document.createElement("button");
         open.type = "button";
-        open.className = "jxa-btn-pill jxa-btn-secondary";
-        open.textContent = "Open draft";
+        open.textContent = "Open";
+        open.style.cssText = "padding:6px 12px;font-size:12px;font-weight:600;border-radius:8px;border:1px solid #CBD5E1;background:#F8FAFC;color:#0A2540;cursor:pointer;";
         open.onclick = () => {
           onSwitchDraft(entry.id);
           if (currentDraftId !== entry.id) return;
           switchResumeTopTab("create");
           showEditorWorkspace();
         };
-        card.append(name, open);
+
+        const dlPdf = document.createElement("button");
+        dlPdf.type = "button";
+        dlPdf.textContent = "Download PDF";
+        dlPdf.style.cssText = "padding:6px 12px;font-size:12px;font-weight:600;border-radius:8px;border:1px solid #635BFF;background:#635BFF;color:#FFFFFF;cursor:pointer;";
+        dlPdf.onclick = () => {
+          onSwitchDraft(entry.id);
+          if (currentDraftId !== entry.id) return;
+          switchResumeTopTab("create");
+          showEditorWorkspace();
+          setTimeout(() => { if (typeof exportPDF === "function") exportPDF(false); }, 180);
+        };
+
+        const dup = document.createElement("button");
+        dup.type = "button";
+        dup.textContent = "Duplicate";
+        dup.style.cssText = "padding:6px 10px;font-size:12px;font-weight:500;border-radius:8px;border:1px solid #E2E8F0;background:#FFFFFF;color:#334155;cursor:pointer;";
+        dup.onclick = () => {
+          const fresh = window.JobXApplyResumeStudio.loadAllDrafts(getActiveUserId());
+          const copy = {
+            id: "draft_" + Date.now(),
+            title: (entry.title || "Resume") + " (Copy)",
+            updatedAt: Date.now(),
+            draft: JSON.parse(JSON.stringify(entry.draft || {}))
+          };
+          fresh.drafts.push(copy);
+          window.JobXApplyResumeStudio.saveAllDrafts(getActiveUserId(), fresh);
+          if (typeof refreshDraftSelector === "function") refreshDraftSelector();
+          renderGeneratedResumesList();
+        };
+
+        const del = document.createElement("button");
+        del.type = "button";
+        del.textContent = "Delete";
+        del.style.cssText = "padding:6px 10px;font-size:12px;font-weight:500;border-radius:8px;border:1px solid #FECACA;background:#FEF2F2;color:#B91C1C;cursor:pointer;margin-left:auto;";
+        del.onclick = () => {
+          if (!confirm(`Delete "${entry.title || "Resume draft"}"?`)) return;
+          const fresh = window.JobXApplyResumeStudio.loadAllDrafts(getActiveUserId());
+          fresh.drafts = fresh.drafts.filter(x => x.id !== entry.id);
+          if (fresh.activeDraftId === entry.id) {
+            fresh.activeDraftId = fresh.drafts[0]?.id || null;
+          }
+          window.JobXApplyResumeStudio.saveAllDrafts(getActiveUserId(), fresh);
+          if (typeof refreshDraftSelector === "function") refreshDraftSelector();
+          renderGeneratedResumesList();
+        };
+
+        actions.append(open, dlPdf, dup, del);
+        card.append(top, actions);
         list.append(card);
       }
     }
