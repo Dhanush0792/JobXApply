@@ -192,7 +192,7 @@ footer{background:var(--l);padding:56px 0 40px;font-size:14px;border-top:1px sol
 
     <div class="doc-section" id="extension-privacy">
       <h2>Browser Extension Privacy Disclosure</h2>
-      <p>The JobXApply Chromium/Microsoft Edge extension requests host permissions (<code>&lt;all_urls&gt;</code>) solely to detect and autofill job application form fields on pages where you actively invoke the extension.</p>
+      <p>The JobXApply Chromium/Microsoft Edge extension requests host permissions only for the JobXApply app/API and the supported job portal domains listed on our <a href="portals.html">Supported Portals</a> page (plus <code>activeTab</code> when you click the extension), solely to detect and autofill job application form fields.</p>
       <ul>
         <li><strong>Local-First Form Detection:</strong> Form scanning runs locally inside your browser tab.</li>
         <li><strong>Local Extension Storage:</strong> The extension stores authentication/session tokens (<code>jobxapplyToken</code>, <code>jobxapplyRenewalToken</code>), device identifier (<code>jobxapplyInstallationId</code>), cached career profile and approved answers (<code>jobxapplyProfile</code>, <code>jobxapplyProfiles</code>, <code>jobxapplyApprovedAnswers</code>), optional local default resume PDFs (<code>jobxapplyDefaultResumes</code>), tracker entries (<code>jobxapplyApplications</code>), and optional local passcode state (<code>jobxapplyPasscode</code>) in your browser via <code>chrome.storage</code>.</li>

@@ -24,13 +24,44 @@
     "tabs",
     "sidePanel",
     "contextMenus",
-    "alarms"
+    "alarms",
+    "activeTab"
   ],
   "side_panel": {
     "default_path": "sidepanel.html"
   },
   "host_permissions": [
-    "<all_urls>"
+    "https://jobxapply.netlify.app/*",
+    "https://jobxapply-backend.onrender.com/*",
+    "https://*.linkedin.com/*",
+    "https://*.naukri.com/*",
+    "https://*.wellfound.com/*",
+    "https://*.indeed.com/*",
+    "https://*.greenhouse.io/*",
+    "https://*.lever.co/*",
+    "https://*.myworkdayjobs.com/*",
+    "https://*.ashbyhq.com/*",
+    "https://*.internshala.com/*",
+    "https://*.glassdoor.com/*",
+    "https://*.glassdoor.co.in/*",
+    "https://*.monster.com/*",
+    "https://apply.workable.com/*",
+    "https://*.recruitee.com/*",
+    "https://*.teamtailor.com/*",
+    "https://*.personio.de/*",
+    "https://*.personio.com/*",
+    "https://*.breezy.hr/*",
+    "https://jobs.jobvite.com/*",
+    "https://*.oraclecloud.com/*",
+    "https://*.successfactors.com/*",
+    "https://*.successfactors.eu/*",
+    "https://*.sapsf.com/*",
+    "https://*.icims.com/*",
+    "https://*.smartrecruiters.com/*",
+    "https://smrtr.io/*",
+    "https://*.bamboohr.com/*",
+    "https://ats.rippling.com/*",
+    "https://*.taleo.net/*"
   ],
   "externally_connectable": {
     "matches": [
@@ -40,7 +71,36 @@
   "content_scripts": [
     {
       "matches": [
-        "<all_urls>"
+        "https://jobxapply.netlify.app/*",
+        "https://*.linkedin.com/*",
+        "https://*.naukri.com/*",
+        "https://*.wellfound.com/*",
+        "https://*.indeed.com/*",
+        "https://*.greenhouse.io/*",
+        "https://*.lever.co/*",
+        "https://*.myworkdayjobs.com/*",
+        "https://*.ashbyhq.com/*",
+        "https://*.internshala.com/*",
+        "https://*.glassdoor.com/*",
+        "https://*.glassdoor.co.in/*",
+        "https://*.monster.com/*",
+        "https://apply.workable.com/*",
+        "https://*.recruitee.com/*",
+        "https://*.teamtailor.com/*",
+        "https://*.personio.de/*",
+        "https://*.personio.com/*",
+        "https://*.breezy.hr/*",
+        "https://jobs.jobvite.com/*",
+        "https://*.oraclecloud.com/*",
+        "https://*.successfactors.com/*",
+        "https://*.successfactors.eu/*",
+        "https://*.sapsf.com/*",
+        "https://*.icims.com/*",
+        "https://*.smartrecruiters.com/*",
+        "https://smrtr.io/*",
+        "https://*.bamboohr.com/*",
+        "https://ats.rippling.com/*",
+        "https://*.taleo.net/*"
       ],
       "js": [
         "jd-extractor.js",

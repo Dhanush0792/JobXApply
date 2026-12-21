@@ -11,7 +11,9 @@ JobXApply Autofill helps job seekers store one Career Profile and autofill suppo
 - `tabs`: Reads the active tab URL to match supported portals, locate the JobXApply tab for pairing, and open workspace/settings tabs when requested by the user.
 - `sidePanel`: Opens the JobXApply side panel interface for Apply, Resumes, Tracker, Profile, and Settings workflows.
 - `contextMenus`: Adds right-click helper actions to launch JobXApply autofill controls on a job application page.
-- `host_permissions` (`<all_urls>` — pending owner decision on explicit tested portal list): Allows form detection and user-triggered autofill on career portals and company career pages across the web; also allows reading public Greenhouse job posting JSON from `boards-api.greenhouse.io` / `boards-api.eu.greenhouse.io`.
+- `activeTab`: Grants temporary access to the active tab only when the user clicks the extension.
+- `alarms`: Schedules periodic 15-minute entitlement and sync status checks.
+- `host_permissions` (explicit list of 31 patterns: JobXApply app/API + 29 listed job portals): Restricts automatic form detection and autofill exclusively to supported career portals and JobXApply services, including public Greenhouse job posting JSON from `boards-api.greenhouse.io` / `boards-api.eu.greenhouse.io`.
 
 ## Data-Usage Checklist Answers (DRAFT)
 - Personally identifiable information (name, email, phone, links, work/education history): Collected/synced only when the user enters it and signs in via Google OAuth. Used solely to autofill forms and prepare documents.
