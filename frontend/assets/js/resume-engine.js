@@ -943,11 +943,13 @@ function computeAdaptiveLayout(normalized, tpl, layoutOverrides = null) {
 
   const moderate = professional ? [10.8, 10.5, 1.2222, 7, 2, 1.3] : [10.8, 12, 1.32, 10, 6, 2];
   const dense = professional ? [10.25, 10.5, 1.2, 7, 1, 0.8] : [10.25, 11.7, 1.25, 8, 4.5, 1];
-  const compact = [10, 11.5, 1.20, 7, 4, 0.5];
+  const compact = professional ? [9.8, 10.2, 1.15, 5.5, 1, 0.5] : [9.8, 11.0, 1.18, 6.5, 3.5, 0.5];
+  const tight = professional ? [9.15, 9.8, 1.12, 4.5, 0.5, 0.3] : [9.15, 10.2, 1.14, 5, 2.5, 0.3];
   const sparse = professional ? [11, 10.5, 1.28, 8, 3, 1.3] : [11.5, 13, 1.38, 12, 7, 2.5];
   const comfortable = [11, 12.2, 1.36, 11, 7, 2.5];
   let chosen = measure(densityMode === "compact" ? dense : densityMode === "comfortable" ? comfortable : moderate);
   let densityClass = "moderate";
+  const hasManualBreaks = Object.values(normalized.manualPageBreaks || {}).some(Boolean);
   if (!manualLayout && common.autoFit) {
     if (chosen.flow.pages.length === 1 && chosen.utilization < 0.43 && densityMode !== "compact") {
       const candidate = measure(sparse);
@@ -960,9 +962,14 @@ function computeAdaptiveLayout(normalized, tpl, layoutOverrides = null) {
         densityClass = "dense";
       }
       const trailing = chosen.flow.pages[chosen.flow.pages.length - 1];
-      if (chosen.flow.pages.length > 1 && trailing.usedPt < 105 && !Object.values(normalized.manualPageBreaks || {}).some(Boolean)) {
+      if (chosen.flow.pages.length > 1 && !hasManualBreaks && (densityMode === "compact" || trailing.usedPt < 175)) {
         const tighter = measure(compact);
         if (tighter.flow.pages.length < chosen.flow.pages.length) { chosen = tighter; densityClass = "dense"; }
+      }
+      const stillTrailing = chosen.flow.pages[chosen.flow.pages.length - 1];
+      if (chosen.flow.pages.length > 1 && !hasManualBreaks && (densityMode === "compact" || stillTrailing.usedPt < 140)) {
+        const tightest = measure(tight);
+        if (tightest.flow.pages.length < chosen.flow.pages.length) { chosen = tightest; densityClass = "dense"; }
       }
     }
   }

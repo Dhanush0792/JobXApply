@@ -1217,12 +1217,14 @@
     }
 
     function showIntakeScreen() {
+      try { sessionStorage.removeItem("jxa_rb_view"); } catch (_) {}
       document.getElementById("resume-intake-screen").style.display = "flex";
       document.getElementById("resume-builder-app").style.display = "none";
       updateIntakeTemplateSelection();
     }
 
     function showEditorWorkspace() {
+      try { sessionStorage.setItem("jxa_rb_view", "editor"); } catch (_) {}
       document.getElementById("resume-intake-screen").style.display = "none";
       document.getElementById("resume-builder-app").style.display = "grid";
       updatePreview();
@@ -1574,7 +1576,8 @@
       if (mode === "import" && importedProfile) {
         history.replaceState(null, "", "?mode=edit");
       }
-      if (mode === "edit" || defaultRequest || importedProfile) {
+      const lastView = (() => { try { return sessionStorage.getItem("jxa_rb_view"); } catch (_) { return ""; } })();
+      if (mode === "edit" || lastView === "editor" || defaultRequest || importedProfile) {
         showEditorWorkspace();
       } else {
         showIntakeScreen();
