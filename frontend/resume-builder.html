@@ -1449,15 +1449,13 @@ body.jxa-workspace .accordion-section {
                 <a class="editor-utility preview-jump" href="#resume-preview">Go to preview</a>
                 <div style="position:relative;">
                   <button type="button" data-rb-act="toggleMoreMenu" style="background:#F6F9FC;border:1px solid #E3E8EE;color:#33465C;font-size:12.5px;font-weight:500;height:32px;padding:0 11px;border-radius:999px;cursor:pointer;" title="Draft and profile actions" aria-expanded="false" aria-controls="draft-more-menu">More &#9662;</button>
-                  <div id="draft-more-menu" style="display:none;position:absolute;right:0;top:36px;background:#FFFFFF;border:1px solid #E3E8EE;border-radius:12px;box-shadow:0 12px 28px rgba(10,37,64,0.12);z-index:120;min-width:165px;padding:6px;">
-                    <button type="button" data-rb-act="refreshProfile">Fill missing from profile</button>
-                    <button type="button" data-rb-act="reviewRecords">Review profile records</button>
-                    <button type="button" data-rb-act="saveMaster">Save to Career Profile</button>
+                  <div id="draft-more-menu" style="display:none;position:absolute;right:0;top:36px;background:#FFFFFF;border:1px solid #E3E8EE;border-radius:12px;box-shadow:0 12px 28px rgba(10,37,64,0.12);z-index:120;min-width:175px;padding:6px;">
+                    <button type="button" data-rb-act="refreshProfile" style="display:block;width:100%;text-align:left;background:none;border:0;padding:7px 10px;border-radius:8px;font-size:12.5px;color:#0A2540;cursor:pointer;">Fill missing from profile</button>
+                    <div style="height:1px;background:#EEF2F7;margin:4px 6px;"></div>
                     <button type="button" data-rb-act="newDraft" style="display:block;width:100%;text-align:left;background:none;border:0;padding:7px 10px;border-radius:8px;font-size:12.5px;color:#0A2540;cursor:pointer;">+ New Draft</button>
                     <button type="button" data-rb-act="dupDraft" style="display:block;width:100%;text-align:left;background:none;border:0;padding:7px 10px;border-radius:8px;font-size:12.5px;color:#0A2540;cursor:pointer;">Duplicate Draft</button>
                     <button type="button" data-rb-act="renDraft" style="display:block;width:100%;text-align:left;background:none;border:0;padding:7px 10px;border-radius:8px;font-size:12.5px;color:#0A2540;cursor:pointer;">Rename Draft</button>
-                    <button type="button" data-rb-act="undo" style="display:block;width:100%;text-align:left;background:none;border:0;padding:7px 10px;border-radius:8px;font-size:12.5px;color:#0A2540;cursor:pointer;">Undo</button>
-                    <button type="button" data-rb-act="redo" style="display:block;width:100%;text-align:left;background:none;border:0;padding:7px 10px;border-radius:8px;font-size:12.5px;color:#0A2540;cursor:pointer;">Redo</button>
+                    <div style="height:1px;background:#EEF2F7;margin:4px 6px;"></div>
                     <button type="button" data-rb-act="delDraft" style="display:block;width:100%;text-align:left;background:none;border:0;padding:7px 10px;border-radius:8px;font-size:12.5px;color:#DC2626;cursor:pointer;">Delete Draft</button>
                   </div>
                 </div>
@@ -1767,16 +1765,16 @@ body.jxa-workspace .accordion-section {
 
           <!-- Visual Editing Mode -->
           <div id="mode-visual-pane" style="display:none;">
-            <div style="display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px;margin-bottom:8px;border-radius:8px;background:#FFFFFF;border:1px solid #E3E8EE;">
-              <button type="button" data-rb-vis="bold" style="padding:3px 8px;font-weight:700;font-size:11px;background:#F8FAFC;color:#fff;border:none;border-radius:4px;cursor:pointer;">B</button>
-              <button type="button" data-rb-vis="italic" style="padding:3px 8px;font-style:italic;font-size:11px;background:#F8FAFC;color:#fff;border:none;border-radius:4px;cursor:pointer;">I</button>
-              <button type="button" data-rb-vis="underline" style="padding:3px 8px;text-decoration:underline;font-size:11px;background:#F8FAFC;color:#fff;border:none;border-radius:4px;cursor:pointer;">U</button>
-              <button type="button" data-rb-vis="insertUnorderedList" style="padding:3px 8px;font-size:11px;background:#F8FAFC;color:#fff;border:none;border-radius:4px;cursor:pointer;">• List</button>
-              <button type="button" data-rb-vis="insertOrderedList" style="padding:3px 8px;font-size:11px;background:#F8FAFC;color:#fff;border:none;border-radius:4px;cursor:pointer;">1. List</button>
-              <button type="button" data-rb-act="visLink" style="padding:3px 8px;font-size:11px;background:#F8FAFC;color:#fff;border:none;border-radius:4px;cursor:pointer;">Link</button>
-              <button type="button" data-rb-act="syncVis" style="margin-left:auto;padding:3px 9px;font-size:10px;font-family:var(--mono);font-weight:700;background:#DDD6FE;color:#635BFF;border:1px solid #C7D2FE;border-radius:4px;cursor:pointer;">Sync to Fields</button>
+            <div style="display:flex;flex-wrap:wrap;gap:5px;padding:6px 8px;margin-bottom:8px;border-radius:8px;background:#FFFFFF;border:1px solid #E3E8EE;align-items:center;">
+              <button type="button" data-rb-vis="bold" style="padding:4px 9px;font-weight:700;font-size:11.5px;background:#F8FAFC;color:#0A2540;border:1px solid #CBD5E1;border-radius:5px;cursor:pointer;">B</button>
+              <button type="button" data-rb-vis="italic" style="padding:4px 9px;font-style:italic;font-size:11.5px;background:#F8FAFC;color:#0A2540;border:1px solid #CBD5E1;border-radius:5px;cursor:pointer;">I</button>
+              <button type="button" data-rb-vis="underline" style="padding:4px 9px;text-decoration:underline;font-size:11.5px;background:#F8FAFC;color:#0A2540;border:1px solid #CBD5E1;border-radius:5px;cursor:pointer;">U</button>
+              <button type="button" data-rb-vis="insertUnorderedList" style="padding:4px 9px;font-size:11.5px;background:#F8FAFC;color:#0A2540;border:1px solid #CBD5E1;border-radius:5px;cursor:pointer;">• List</button>
+              <button type="button" data-rb-vis="insertOrderedList" style="padding:4px 9px;font-size:11.5px;background:#F8FAFC;color:#0A2540;border:1px solid #CBD5E1;border-radius:5px;cursor:pointer;">1. List</button>
+              <button type="button" data-rb-act="visLink" style="padding:4px 9px;font-size:11.5px;background:#F8FAFC;color:#0A2540;border:1px solid #CBD5E1;border-radius:5px;cursor:pointer;">Link</button>
+              <button type="button" data-rb-act="syncVis" style="margin-left:auto;padding:4px 10px;font-size:11px;font-weight:600;background:#EDEBFF;color:#4F46E5;border:1px solid #C7D2FE;border-radius:5px;cursor:pointer;">Apply Edits</button>
             </div>
-            <div style="font-size:11px;color:#5F7089;margin-bottom:6px;">Direct structured editing (sanitized). Edits to name, headline, summary, and custom sections sync with Fields mode.</div>
+            <div style="font-size:11.5px;color:#5F7089;margin-bottom:6px;">Edit text directly below, then click Apply Edits to update the resume preview.</div>
             <div id="visual-editor-surface" style="background:#ffffff;color:#0A2540;padding:18px;border-radius:8px;min-height:420px;box-shadow:0 4px 20px rgba(0,0,0,0.35);font-family:Georgia,serif;"></div>
           </div>
 
