@@ -13,6 +13,7 @@ if (!process.env.NODE_ENV || process.env.NODE_ENV === "development") {
 }
 
 const { validateProductionConfig, splitList, extensionIdPattern } = require("./production-config");
+const adminDashboard = require("./admin-dashboard-service");
 const isProduction = process.env.NODE_ENV === "production";
 if (process.env.NODE_ENV && !["production", "test", "development"].includes(process.env.NODE_ENV)) {
   console.error(JSON.stringify({ event: "startup_configuration_rejected", errors: ["NODE_ENV must be production, test or development"] }));
@@ -2186,6 +2187,7 @@ async function routeRequest(req, res) {
     }
     const ALLOWED_FUNNEL_EVENTS = new Set([
       "page_view",
+      "page_engagement",
       "landing_page_view",
       "primary_cta_clicked",
       "extension_install_clicked",
@@ -2234,11 +2236,18 @@ async function routeRequest(req, res) {
         }
       }
       const envName = planCatalog.getPaymentEnvironment(process.env.RAZORPAY_KEY_ID);
-      const actorKey = `${reqUser ? reqUser.id : clientIp}:${eventName}:${envName}`;
+      const isEngagement = eventName === "page_engagement";
+      const safeMeta = isEngagement
+        ? adminDashboard.sanitizeEngagementMetadata(eventName, payload.metadata)
+        : sanitizeAnalyticsMetadata(payload.metadata);
+      const dedupeWindowMs = isEngagement ? 5000 : 60000;
+      const actorKey = isEngagement
+        ? `${reqUser ? reqUser.id : clientIp}:${eventName}:${safeMeta.path || "/"}:${envName}`
+        : `${reqUser ? reqUser.id : clientIp}:${eventName}:${envName}`;
       const nowEvt = Date.now();
       if (!global.__jxaFunnelDedupe) global.__jxaFunnelDedupe = new Map();
       const lastEvtAt = global.__jxaFunnelDedupe.get(actorKey) || 0;
-      if (nowEvt - lastEvtAt < 60000) {
+      if (nowEvt - lastEvtAt < dedupeWindowMs) {
         return sendJson(res, 200, { ok: true, deduplicated: true });
       }
       if (global.__jxaFunnelDedupe.size >= MAP_MAX_SIZE) {
@@ -2252,7 +2261,7 @@ async function routeRequest(req, res) {
         userId: reqUser ? reqUser.id : null,
         environment: envName,
         source: payload.source || "web",
-        metadata: sanitizeAnalyticsMetadata(payload.metadata)
+        metadata: safeMeta
       });
       return sendJson(res, 200, { ok: true });
     } catch (e) {
@@ -3914,6 +3923,43 @@ async function routeRequest(req, res) {
   }
 
   // GET /api/admin/overview — Real DB-backed executive dashboard metrics
+  // GET Unified Admin Dashboard v2 (single fast payload replacing 7 waterfall calls)
+  if (req.method === "GET" && urlObj.pathname === "/api/admin/dashboard") {
+    const range = adminDashboard.normalizeRange(urlObj.searchParams.get("range") || "30d");
+    const defaultEnv = planCatalog.getPaymentEnvironment(process.env.RAZORPAY_KEY_ID) === "live" ? "live" : "test";
+    const reqEnv = String(urlObj.searchParams.get("env") || defaultEnv).toLowerCase() === "test" ? "test" : defaultEnv;
+    const since = adminDashboard.getSinceTimestamp(range);
+    const src = await db.getAdminDashboardSourceData({ since });
+    const dashboard = adminDashboard.computeDashboardMetrics({
+      ...src,
+      range,
+      environment: reqEnv
+    });
+    const banner = await db.getPlatformConfig("banner").catch(() => null);
+    return sendJson(res, 200, {
+      ok: true,
+      ...dashboard,
+      bannerActive: Boolean(banner && banner.enabled),
+      publicCheckoutEnabled: String(process.env.ENABLE_PUBLIC_CHECKOUT || "false").toLowerCase() === "true"
+    });
+  }
+
+  // GET Privacy-Safe Pseudonymous Activity Stream (zero PII, zero resume/gov-ID data)
+  if (req.method === "GET" && urlObj.pathname === "/api/admin/activity-stream") {
+    const range = adminDashboard.normalizeRange(urlObj.searchParams.get("range") || "7d");
+    const eventFilter = String(urlObj.searchParams.get("event") || "").slice(0, 64);
+    const limit = Number(urlObj.searchParams.get("limit") || 50);
+    const since = adminDashboard.getSinceTimestamp(range);
+    const src = await db.getAdminDashboardSourceData({ since });
+    const stream = adminDashboard.buildActivityStream({
+      events: src.events,
+      range,
+      eventFilter,
+      limit
+    });
+    return sendJson(res, 200, { ok: true, ...stream });
+  }
+
   if (req.method === "GET" && urlObj.pathname === "/api/admin/overview") {
     const fromMs = urlObj.searchParams.get("from") ? Number(urlObj.searchParams.get("from")) : null;
     const toMs = urlObj.searchParams.get("to") ? Number(urlObj.searchParams.get("to")) : null;

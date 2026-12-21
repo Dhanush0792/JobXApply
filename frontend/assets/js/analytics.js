@@ -128,11 +128,31 @@
         return;
       }
 
-      this.sessionId = 's_' + Math.random().toString(36).substring(2, 11);
+      var sid = null;
+      try {
+        sid = sessionStorage.getItem('jxa_sid');
+        if (!sid) {
+          sid = 's_' + Math.random().toString(36).substring(2, 11) + Date.now().toString(36).slice(-4);
+          sessionStorage.setItem('jxa_sid', sid);
+        }
+      } catch (e) {
+        sid = 's_' + Math.random().toString(36).substring(2, 11);
+      }
+      this.sessionId = sid;
+      this._currentPath = (window.location.pathname || '/').split('?')[0].slice(0, 120);
+      this._visibleSince = document.visibilityState === 'visible' ? Date.now() : 0;
+      this._activeMs = 0;
+      this._maxScrollPct = 0;
       this.trackPageView();
+      this.bindEngagementTracking();
 
       if (window.addEventListener) {
         window.addEventListener('popstate', function () {
+          Analytics.flushEngagement();
+          Analytics._currentPath = (window.location.pathname || '/').split('?')[0].slice(0, 120);
+          Analytics._activeMs = 0;
+          Analytics._maxScrollPct = 0;
+          Analytics._visibleSince = document.visibilityState === 'visible' ? Date.now() : 0;
           Analytics.trackPageView();
         });
       }
@@ -206,7 +226,8 @@
       var isLanding = path === '/' || path === '/index.html';
       this.sendBackendEvent(isLanding ? 'landing_page_view' : 'page_view', {
         path: path,
-        referrerHost: refHost || 'direct'
+        referrerHost: refHost || 'direct',
+        sessionRef: this.sessionId || undefined
       });
 
       if (this.ga4Id && Array.isArray(window.dataLayer)) {
@@ -265,6 +286,46 @@
         tool: toolName,
         detail: detail || null,
         timestamp: new Date().toISOString()
+      });
+    },
+
+    bindEngagementTracking: function () {
+      if (this._engagementBound || !window.addEventListener) return;
+      this._engagementBound = true;
+      window.addEventListener('scroll', function () {
+        try {
+          var docH = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
+          var pct = Math.round((window.scrollY / docH) * 100);
+          if (pct > Analytics._maxScrollPct) Analytics._maxScrollPct = Math.min(100, pct);
+        } catch (e) {}
+      }, { passive: true });
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'hidden') {
+          Analytics.flushEngagement();
+        } else if (document.visibilityState === 'visible') {
+          Analytics._visibleSince = Date.now();
+        }
+      });
+      window.addEventListener('pagehide', function () {
+        Analytics.flushEngagement();
+      });
+    },
+
+    flushEngagement: function () {
+      if (!this.enabled) return;
+      var now = Date.now();
+      if (this._visibleSince > 0) {
+        this._activeMs += Math.max(0, now - this._visibleSince);
+        this._visibleSince = 0;
+      }
+      var cappedMs = Math.min(Math.round(this._activeMs), 1800000);
+      if (cappedMs < 1000) return;
+      this._activeMs = 0;
+      this.sendBackendEvent('page_engagement', {
+        path: this._currentPath || (window.location.pathname || '/').split('?')[0].slice(0, 120),
+        activeMs: cappedMs,
+        maxScrollPct: this._maxScrollPct || 0,
+        sessionRef: this.sessionId || undefined
       });
     },
 

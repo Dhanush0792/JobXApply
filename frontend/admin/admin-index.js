@@ -1,164 +1,205 @@
 renderAdminNav('index.html');
-document.getElementById('btn-refresh-overview').addEventListener('click', () => verifyAdminAccess(loadDashboardData));
 
-let overviewRequest;
-function loadDashboardData(initialStats) {
-  if (overviewRequest) return overviewRequest;
-  overviewRequest = Promise.allSettled([
-    loadServerStatus(), loadStats(initialStats), loadEnvironment(), loadToolUsage(),
-    loadGrowth(), loadBanner(), loadActivityLog()
-  ]).finally(() => { overviewRequest = null; });
-  return overviewRequest;
+const params = new URLSearchParams(window.location.search);
+let currentRange = ['24h', '7d', '30d', '90d', 'all'].includes(params.get('range')) ? params.get('range') : '30d';
+let currentEnv = params.get('env') === 'test' ? 'test' : 'live';
+let refreshTimer = null;
+let loadingDashboard = false;
+
+function fmtDuration(sec) {
+  const s = Math.max(0, Math.round(Number(sec || 0)));
+  if (s < 60) return s + 's';
+  if (s < 3600) return Math.floor(s / 60) + 'm ' + (s % 60) + 's';
+  return (s / 3600).toFixed(1) + 'h';
 }
 
-async function loadServerStatus() {
-  const hBadge = document.getElementById('server-badge');
+function syncUrlState() {
+  const next = new URLSearchParams(window.location.search);
+  next.set('range', currentRange);
+  next.set('env', currentEnv);
+  window.history.replaceState({}, '', window.location.pathname + '?' + next.toString());
+  document.querySelectorAll('.range-pill').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.range === currentRange);
+  });
+  const envSel = document.getElementById('select-env');
+  if (envSel) envSel.value = currentEnv;
+}
+
+async function loadDashboard() {
+  if (loadingDashboard) return;
+  loadingDashboard = true;
+  const metaEl = document.getElementById('dashboard-meta');
+  if (metaEl) metaEl.textContent = 'Refreshing...';
+
+  const t0 = performance.now();
   try {
-    const hRes = await fetch(`${ADMIN_API}/status`, { signal: AbortSignal.timeout(12000) });
-    if (hRes.ok) {
+    const [dashRes, streamRes] = await Promise.all([
+      adminFetch(`/admin/dashboard?range=${encodeURIComponent(currentRange)}&env=${encodeURIComponent(currentEnv)}`, {
+        signal: AbortSignal.timeout(12000)
+      }),
+      adminFetch(`/admin/activity-stream?range=${encodeURIComponent(currentRange)}&limit=30`, {
+        signal: AbortSignal.timeout(12000)
+      })
+    ]);
+
+    const hBadge = document.getElementById('server-badge');
+    if (dashRes.ok) {
       hBadge.textContent = 'ONLINE';
       hBadge.className = 'badge badge-ok';
     } else {
       hBadge.textContent = 'DEGRADED';
       hBadge.className = 'badge badge-or';
+      throw new Error('HTTP ' + dashRes.status);
     }
-  } catch (_) {
-    hBadge.textContent = 'OFFLINE';
-    hBadge.className = 'badge badge-rose';
-  }
 
-}
+    const d = await dashRes.json();
+    const k = d.kpis || {};
+    const ms = Math.round(performance.now() - t0);
+    if (metaEl) metaEl.textContent = `Loaded in ${ms} ms · Range: ${currentRange}`;
 
-async function loadStats(initialStats) {
-  try {
-    const renderStats = (data) => {
-      const s = data.stats || {};
-      document.getElementById('stat-total-users').textContent = fmtNum(s.totalUsers);
-      document.getElementById('stat-tier-ratio').textContent = `${fmtNum(s.freeUsers)} Free / ${fmtNum(s.paidUsers)} Pro`;
-      document.getElementById('stat-page-views').textContent = fmtNum(s.pageViews);
-      document.getElementById('stat-api-requests').textContent = fmtNum(s.apiRequests);
-      document.getElementById('stat-profiles').textContent = fmtNum(s.totalProfiles);
-      document.getElementById('stat-apps').textContent = fmtNum(s.totalApplications);
-      document.getElementById('stat-pending-reports').textContent = fmtNum(s.pendingReports);
+    const envBadge = document.getElementById('env-badge');
+    envBadge.textContent = 'ENV: ' + String(d.environment || currentEnv).toUpperCase();
+    envBadge.className = d.environment === 'live' ? 'badge badge-ok' : 'badge badge-ind';
 
+    const coBadge = document.getElementById('checkout-badge');
+    coBadge.textContent = d.publicCheckoutEnabled ? 'CHECKOUT: ON' : 'CHECKOUT: OFF';
+    coBadge.className = d.publicCheckoutEnabled ? 'badge badge-ok' : 'badge badge-mut';
+
+    document.getElementById('stat-visitors').textContent = fmtNum(k.websiteVisitors);
+    document.getElementById('stat-page-views').textContent = `${fmtNum(k.pageViews)} page views`;
+    document.getElementById('stat-signups').textContent = fmtNum(k.signupsInRange);
+    document.getElementById('stat-total-users').textContent = `${fmtNum(k.totalUsers)} total accounts`;
+    document.getElementById('stat-ext-installs').textContent = fmtNum(k.extensionConnectedAccounts);
+    document.getElementById('stat-ext-events').textContent = `${fmtNum(k.extensionInstallEvents)} install events`;
+    document.getElementById('stat-autofills').textContent = fmtNum(k.autofillSuccesses);
+    document.getElementById('stat-autofill-rate').textContent = k.autofillSuccessRatePct == null ? 'No attempts in range' : `${k.autofillSuccessRatePct}% success rate`;
+    document.getElementById('stat-repeat-users').textContent = fmtNum(k.repeatUsers);
+    document.getElementById('stat-paid-conv').textContent = fmtNum(k.paidConversions);
+    document.getElementById('stat-revenue').textContent = `Net INR ${fmtNum(k.netRevenueInr)}`;
+    document.getElementById('stat-active-hours').textContent = `${k.totalActiveHours ?? 0}h`;
+    document.getElementById('stat-avg-dwell').textContent = `Avg ${fmtDuration(k.avgActiveSecondsPerSample)} / active flush`;
+    document.getElementById('stat-profiles-apps').textContent = `${fmtNum(k.totalProfiles)} / ${fmtNum(k.totalApplications)}`;
+    document.getElementById('stat-pending-reports').textContent = `${fmtNum(k.pendingReports)} open reports`;
+
+    // Funnel bars
+    const funnel = Array.isArray(d.funnel) ? d.funnel : [];
+    const maxF = Math.max(1, ...funnel.map(f => Number(f.count || 0)));
+    document.getElementById('funnel-bars').innerHTML = funnel.length
+      ? funnel.map(f => {
+          const pct = Math.max(f.count > 0 ? 4 : 0, Math.round((Number(f.count || 0) / maxF) * 100));
+          return `<div class="funnel-row">
+            <div>${escHtml(f.stage)}</div>
+            <div class="funnel-track"><div class="funnel-fill" style="width:${pct}%"></div></div>
+            <div class="mono-num">${fmtNum(f.count)}</div>
+          </div>`;
+        }).join('')
+      : '<div class="empty-state">No funnel data yet.</div>';
+
+    // Tier donut
+    if (window.AdminCharts?.donut) {
       AdminCharts.donut('chart-tier-donut', [
-        { label: 'Free Tier', value: Number(s.freeUsers || 0), color: '#635BFF' },
-        { label: 'Pro Pass', value: Number(s.paidUsers || 0), color: '#15BE53' }
-      ], { centerValue: fmtNum(s.totalUsers), centerLabel: 'Users' });
-    };
-    if (initialStats) {
-      const data = await initialStats.json();
-      renderStats(data);
-      adminCacheSet('/admin/stats', data);
-    } else if (typeof adminSWR === 'function') {
-      await adminSWR('/admin/stats', renderStats, { signal: AbortSignal.timeout(12000) });
-    } else {
-      const sRes = await adminFetch('/admin/stats');
-      if (sRes.ok) renderStats(await sRes.json());
+        { label: 'Free Tier', value: Number(k.freeUsers || 0), color: '#635BFF' },
+        { label: 'Pro Pass', value: Number(k.proUsers || 0), color: '#15BE53' }
+      ], { centerValue: fmtNum(k.totalUsers), centerLabel: 'Users' });
     }
-  } catch (e) {
-    document.querySelectorAll('.kpi-val:empty').forEach(el => { el.textContent = 'Unavailable'; });
-    showToast('Failed to load stats: ' + e.message, 'error');
+
+    // Extension breakdown chips
+    const ext = d.extensionBreakdown || {};
+    const chips = [];
+    Object.entries(ext.byBrowser || {}).forEach(([b, c]) => chips.push(`<span class="ext-chip">${escHtml(b)}: ${fmtNum(c)}</span>`));
+    Object.entries(ext.byVersion || {}).forEach(([v, c]) => chips.push(`<span class="ext-chip">v${escHtml(v)}: ${fmtNum(c)}</span>`));
+    document.getElementById('extension-breakdown').innerHTML = chips.length
+      ? chips.join('')
+      : '<span class="ext-chip">No extension devices connected yet</span>';
+
+    // Top pages by time spent
+    const pages = Array.isArray(d.topPagesByTime) ? d.topPagesByTime : [];
+    document.getElementById('top-pages-tbody').innerHTML = pages.length
+      ? pages.map(p => `<tr>
+          <td style="font-family:var(--m);font-size:12px;">${escHtml(p.path)}</td>
+          <td class="mono-num">${fmtNum(p.views)}</td>
+          <td class="mono-num">${fmtNum(p.uniqueVisitors)}</td>
+          <td class="mono-num">${escHtml(fmtDuration(p.totalActiveSeconds))}</td>
+          <td class="mono-num">${escHtml(fmtDuration(p.avgActiveSeconds))}</td>
+        </tr>`).join('')
+      : '<tr><td colspan="5" class="empty-state">No page dwell data recorded in this range yet.</td></tr>';
+
+    // Daily trend
+    if (window.AdminCharts?.bar) {
+      const trend = Array.isArray(d.dailyTrend) ? d.dailyTrend : [];
+      AdminCharts.bar('chart-growth-trend', trend.slice(-14).map(t => ({
+        label: t.day.slice(5),
+        value: Number(t.signups || 0),
+        color: '#635BFF'
+      })));
+    }
+
+    // Tool usage
+    if (window.AdminCharts?.bar) {
+      const tools = Array.isArray(d.toolUsage) ? d.toolUsage : [];
+      AdminCharts.bar('chart-tool-bars', tools.map(t => ({
+        label: t.tool.replace(/_used|_succeeded/g, ''),
+        value: Number(t.count || 0),
+        color: '#15BE53'
+      })));
+    }
+
+    // Activity stream (pseudonymous)
+    if (streamRes.ok) {
+      const sData = await streamRes.json();
+      const items = Array.isArray(sData.items) ? sData.items : [];
+      document.getElementById('activity-feed-list').innerHTML = items.length
+        ? items.map(ev => `<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid #EEF2F7;border-radius:8px;font-size:12.5px;">
+            <div>
+              <span style="font-family:var(--m);font-weight:600;color:var(--ind);">${escHtml(ev.userRef)}</span>
+              <span style="margin-left:6px;font-weight:600;color:var(--ink);">${escHtml(ev.eventName)}</span>
+              ${ev.path ? `<span style="margin-left:6px;font-family:var(--m);color:var(--dim);">${escHtml(ev.path)}</span>` : ''}
+              ${ev.activeSeconds != null ? `<span style="margin-left:6px;color:#0f766e;">${escHtml(fmtDuration(ev.activeSeconds))}</span>` : ''}
+            </div>
+            <div style="font-family:var(--m);font-size:11px;color:var(--dim);white-space:nowrap;">${escHtml(timeSince(ev.createdAt))}</div>
+          </div>`).join('')
+        : '<div class="empty-state">No privacy-safe activity events in this range yet.</div>';
+    }
+  } catch (err) {
+    if (metaEl) metaEl.textContent = 'Load failed — click Refresh';
+    const hBadge = document.getElementById('server-badge');
+    if (hBadge) { hBadge.textContent = 'ERROR'; hBadge.className = 'badge badge-rose'; }
+    showToast('Dashboard error: ' + (err.message || 'Unavailable'), 'error');
+  } finally {
+    loadingDashboard = false;
   }
-
 }
 
-function loadEnvironment() {
-  return overviewFetch('/admin/overview').then(r => r.ok ? r.json() : null).then(ov => {
-    if (ov?.environment) {
-      const el = document.getElementById('env-badge');
-      el.textContent = 'ENV: ' + ov.environment.toUpperCase();
-      el.className = ov.environment === 'live' ? 'badge badge-ok' : 'badge badge-ind';
-    }
-  }).catch(() => {});
-
-}
-
-function overviewFetch(path) {
-  return adminFetch(path, { signal: AbortSignal.timeout(12000) });
-}
-
-async function loadToolUsage() {
-  try {
-    const tRes = await overviewFetch('/admin/tool-usage');
-    if (tRes.ok) {
-      const tData = await tRes.json();
-      const t = tData.tools || {};
-      AdminCharts.barChart('chart-tool-bars', [
-        { label: `Autofill Engine (Today: ${t.autofill?.today || 0})`, value: t.autofill?.total || 0, color: '#635BFF' },
-        { label: `Resume Studio (Today: ${t.resumeBuilder?.today || 0})`, value: t.resumeBuilder?.total || 0, color: '#15BE53' },
-        { label: `ATS Checker (Today: ${t.atsChecker?.today || 0})`, value: t.atsChecker?.total || 0, color: '#0284C7' },
-        { label: `Cover Letters (Today: ${t.coverLetter?.today || 0})`, value: t.coverLetter?.total || 0, color: '#FF8A3D' },
-        { label: `Profile Sync (Today: ${t.profileSync?.today || 0})`, value: t.profileSync?.total || 0, color: '#8B5CF6' },
-        { label: `Tracker Sync (Today: ${t.trackerSync?.today || 0})`, value: t.trackerSync?.total || 0, color: '#EC4899' }
-      ]);
-    }
-  } catch (_) {}
-
-}
-
-async function loadGrowth() {
-  try {
-    const gRes = await overviewFetch('/admin/acquisition?range=30d');
-    if (gRes.ok) {
-      const g = await gRes.json();
-      const days = (g.trends && g.trends.daily) || g.dailySignups || g.series || [];
-      const pts = Array.isArray(days)
-        ? days.slice(-14).map(d => ({ label: (d.period || d.date || d.day || '').slice(5), value: d.count || d.signups || d.value || 0 }))
-        : Object.entries(days).slice(-14).map(([k, v]) => ({ label: k.slice(5), value: Number(v) || 0 }));
-      AdminCharts.areaTrend('chart-growth-trend', pts, { emptyText: 'No daily signup records yet' });
-    } else {
-      AdminCharts.areaTrend('chart-growth-trend', [], { emptyText: 'Growth trend unavailable' });
-    }
-  } catch (_) {
-    AdminCharts.areaTrend('chart-growth-trend', [], { emptyText: 'Growth trend unavailable' });
+function configureAutoRefresh(ms) {
+  if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; }
+  const interval = Number(ms || 0);
+  if (interval > 0) {
+    refreshTimer = setInterval(() => {
+      if (document.visibilityState === 'visible') loadDashboard();
+    }, interval);
   }
-
 }
 
-async function loadBanner() {
-  try {
-    const bRes = await overviewFetch('/admin/banner');
-    if (bRes.ok) {
-      const bData = await bRes.json();
-      const bEl = document.getElementById('banner-status-val');
-      if (bData.banner && bData.banner.active) {
-        bEl.textContent = 'Banner: Active (' + bData.banner.severity + ')';
-        bEl.style.color = '#059669';
-      } else {
-        bEl.textContent = 'Banner: Disabled';
-      }
-    }
-  } catch (_) {}
-
-}
-
-
-async function loadActivityLog() {
-  try {
-    const aRes = await overviewFetch('/admin/activity-log');
-    if (aRes.ok) {
-      const aData = await aRes.json();
-      const logs = aData.logs || [];
-      const container = document.getElementById('activity-feed-list');
-      if (!logs.length) {
-        container.innerHTML = '<div class="empty-state">No activity logged yet.</div>';
-        return;
-      }
-      container.innerHTML = logs.slice(0, 10).map(l => {
-        const isErr = ['warning', 'error'].includes((l.status || '').toLowerCase());
-        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:${isErr ? '#FEF2F2' : '#F8FAFC'};border:1px solid ${isErr ? '#FECACA' : '#E3E8EE'};">
-          <span style="font-size:13px;color:#0A2540;">${escHtml(l.msg)}</span>
-          <span style="font-family:var(--m);font-size:11px;color:#64748B;white-space:nowrap;">${escHtml(l.time)}</span>
-        </div>`;
-      }).join('');
-    }
-  } catch (_) {}
-}
-
-verifyAdminAccess(initialStats => {
-  loadDashboardData(initialStats);
-  setInterval(() => {
-    if (!document.hidden) loadActivityLog();
-  }, 15000);
+document.getElementById('btn-refresh-overview').addEventListener('click', () => loadDashboard());
+document.querySelectorAll('.range-pill').forEach(btn => {
+  btn.addEventListener('click', () => {
+    currentRange = btn.dataset.range;
+    syncUrlState();
+    loadDashboard();
+  });
 });
+document.getElementById('select-env').addEventListener('change', (e) => {
+  currentEnv = e.target.value === 'test' ? 'test' : 'live';
+  syncUrlState();
+  loadDashboard();
+});
+document.getElementById('select-autorefresh').addEventListener('change', (e) => {
+  configureAutoRefresh(e.target.value);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+  if (e.key === 'r' || e.key === 'R') loadDashboard();
+});
+
+syncUrlState();
+verifyAdminAccess(loadDashboard);

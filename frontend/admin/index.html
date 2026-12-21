@@ -13,127 +13,223 @@
 <style>
   .kpi-val:empty::before { content: ""; display: block; width: 62%; height: .76em;
     margin: .12em 0; border-radius: 6px; background: #E3E8EE; }
+  .ctrl-strip { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+    margin-bottom: 18px; padding: 12px 16px; background: #fff; border: 1px solid var(--hair, #E3E8EE); border-radius: 12px; }
+  .range-pills { display: inline-flex; gap: 4px; background: #F1F5F9; padding: 3px; border-radius: 8px; }
+  .range-pill { border: 0; background: transparent; padding: 5px 10px; border-radius: 6px; font-size: 12px;
+    font-weight: 600; color: #475569; cursor: pointer; }
+  .range-pill.active { background: #fff; color: #0A2540; box-shadow: 0 1px 2px rgba(10,37,64,.08); }
+  .funnel-row { display: grid; grid-template-columns: 165px 1fr 68px; gap: 10px; align-items: center; font-size: 13px; margin-bottom: 9px; }
+  .funnel-track { height: 12px; background: #EEF2F7; border-radius: 99px; overflow: hidden; }
+  .funnel-fill { height: 100%; background: linear-gradient(90deg, #635BFF, #15BE53); border-radius: 99px; }
+  .mono-num { font-family: var(--m); text-align: right; font-weight: 600; color: var(--ink); }
+  .ext-kv { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .ext-chip { font-family: var(--m); font-size: 11.5px; padding: 4px 9px; border-radius: 6px; background: #F6F9FC; border: 1px solid #E3E8EE; }
 </style>
 </head>
 <body>
 <div class="admin-wrap">
   <section class="admin-hero">
     <div>
-      <div class="admin-hero-kicker">Owner Command Center</div>
+      <div class="admin-hero-kicker">Owner Command Center v2</div>
       <h1>Platform <span class="accent">Overview</span></h1>
-      <p>Real-time telemetry across user growth, tool usage, subscriptions, and live platform operations.</p>
+      <p>Single-payload analytics across visitors, signups, extension installs, autofills, repeat users, paid conversions, and page dwell time.</p>
     </div>
     <div class="admin-hero-actions">
+      <span class="badge badge-mut" id="checkout-badge">CHECKOUT: --</span>
       <span class="badge badge-mut" id="env-badge">ENV: --</span>
       <span class="badge badge-ok" id="server-badge">CHECKING</span>
-      <button type="button" class="btn btn-primary btn-sm" id="btn-refresh-overview">Refresh</button>
+      <button type="button" class="btn btn-primary btn-sm" id="btn-refresh-overview">Refresh (R)</button>
     </div>
   </section>
 
-  <!-- KPI Cards -->
+  <!-- Fast Controls Strip -->
+  <section class="ctrl-strip" aria-label="Dashboard controls">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+      <div class="range-pills" role="group" aria-label="Date range">
+        <button type="button" class="range-pill" data-range="24h">24h</button>
+        <button type="button" class="range-pill" data-range="7d">7d</button>
+        <button type="button" class="range-pill active" data-range="30d">30d</button>
+        <button type="button" class="range-pill" data-range="90d">90d</button>
+        <button type="button" class="range-pill" data-range="all">All</button>
+      </div>
+      <select id="select-env" class="select" style="height:32px;padding:0 10px;font-size:12px;" aria-label="Payment environment">
+        <option value="live">Live Data</option>
+        <option value="test">Test Mode</option>
+      </select>
+      <select id="select-autorefresh" class="select" style="height:32px;padding:0 10px;font-size:12px;" aria-label="Auto refresh">
+        <option value="0">Auto-refresh: Off</option>
+        <option value="30000">Auto-refresh: 30s</option>
+        <option value="60000">Auto-refresh: 60s</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--dim);">
+      <span id="dashboard-meta">Loading...</span>
+      <a href="users.html" class="btn btn-secondary btn-sm">Users &amp; Emails</a>
+      <a href="content.html" class="btn btn-secondary btn-sm">Flags &amp; Banner</a>
+      <a href="payments.html" class="btn btn-secondary btn-sm">Payments</a>
+    </div>
+  </section>
+
+  <!-- Core KPI Cards -->
   <section class="kpi-grid">
     <div class="kpi-card">
       <div>
-        <div class="kpi-label">Total Users</div>
-        <div class="kpi-val" id="stat-total-users"></div>
-        <div class="kpi-sub" id="stat-tier-ratio"></div>
+        <div class="kpi-label">Website Visitors</div>
+        <div class="kpi-val" id="stat-visitors"></div>
+        <div class="kpi-sub" id="stat-page-views">-- page views</div>
       </div>
-      <div class="kpi-icon ind">US</div>
+      <div class="kpi-icon ind">VS</div>
     </div>
     <div class="kpi-card">
       <div>
-        <div class="kpi-label">Master Profiles</div>
-        <div class="kpi-val" id="stat-profiles"></div>
-        <div class="kpi-sub">Encrypted vaults</div>
+        <div class="kpi-label">Signups (Range)</div>
+        <div class="kpi-val" id="stat-signups"></div>
+        <div class="kpi-sub" id="stat-total-users">-- total accounts</div>
       </div>
-      <div class="kpi-icon ok">PR</div>
+      <div class="kpi-icon sky">SU</div>
     </div>
     <div class="kpi-card">
       <div>
-        <div class="kpi-label">Tracked Applications</div>
-        <div class="kpi-val" id="stat-apps"></div>
-        <div class="kpi-sub">Pipeline records</div>
+        <div class="kpi-label">Extension Installs</div>
+        <div class="kpi-val" id="stat-ext-installs"></div>
+        <div class="kpi-sub" id="stat-ext-events">-- install events</div>
       </div>
-      <div class="kpi-icon sky">AP</div>
+      <div class="kpi-icon ind">EX</div>
     </div>
     <div class="kpi-card">
       <div>
-        <div class="kpi-label">Open Portal Reports</div>
-        <div class="kpi-val" id="stat-pending-reports"></div>
-        <div class="kpi-sub"><a href="feedback.html">Review inbox &rarr;</a></div>
+        <div class="kpi-label">Successful Autofills</div>
+        <div class="kpi-val" id="stat-autofills"></div>
+        <div class="kpi-sub" id="stat-autofill-rate">Success rate: --</div>
       </div>
-      <div class="kpi-icon or">RP</div>
+      <div class="kpi-icon ok">AF</div>
     </div>
     <div class="kpi-card">
       <div>
-        <div class="kpi-label">Page Views</div>
-        <div class="kpi-val" id="stat-page-views"></div>
-        <div class="kpi-sub">Total tracked</div>
+        <div class="kpi-label">Repeat Users</div>
+        <div class="kpi-val" id="stat-repeat-users"></div>
+        <div class="kpi-sub">Active &ge; 2 distinct days</div>
       </div>
-      <div class="kpi-icon ind">PV</div>
+      <div class="kpi-icon sky">RP</div>
     </div>
     <div class="kpi-card">
       <div>
-        <div class="kpi-label">API Requests</div>
-        <div class="kpi-val" id="stat-api-requests"></div>
-        <div class="kpi-sub" id="banner-status-val">Banner: --</div>
+        <div class="kpi-label">Paid Conversions</div>
+        <div class="kpi-val" id="stat-paid-conv"></div>
+        <div class="kpi-sub" id="stat-revenue">Net INR --</div>
       </div>
-      <div class="kpi-icon ok">API</div>
+      <div class="kpi-icon ok">IN</div>
+    </div>
+    <div class="kpi-card">
+      <div>
+        <div class="kpi-label">Active Time Spent</div>
+        <div class="kpi-val" id="stat-active-hours"></div>
+        <div class="kpi-sub" id="stat-avg-dwell">Avg --s per flush</div>
+      </div>
+      <div class="kpi-icon or">TM</div>
+    </div>
+    <div class="kpi-card">
+      <div>
+        <div class="kpi-label">Profiles / Apps</div>
+        <div class="kpi-val" id="stat-profiles-apps"></div>
+        <div class="kpi-sub" id="stat-pending-reports">-- open reports</div>
+      </div>
+      <div class="kpi-icon mut">DB</div>
     </div>
   </section>
 
-  <!-- Visualizations Row 1 -->
+  <!-- Funnel & Tier Mix -->
   <section class="grid-2">
     <div class="card">
       <div class="card-head">
         <div>
-          <h2 class="card-title">Signup &amp; Growth Velocity</h2>
-          <div class="card-sub">Daily registration trend across recent active days</div>
+          <h2 class="card-title">Conversion Funnel</h2>
+          <div class="card-sub">Visitors &rarr; Signups &rarr; Extension &rarr; Autofills &rarr; Paid</div>
         </div>
-        <a href="acquisition.html" class="btn btn-secondary btn-sm">Full Funnel &rarr;</a>
+        <a href="acquisition.html" class="btn btn-secondary btn-sm">Sources &rarr;</a>
+      </div>
+      <div id="funnel-bars">
+        <div class="empty-state">Loading funnel...</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">User Tier &amp; Extension Mix</h2>
+          <div class="card-sub">Free vs Pro Pass plus connected extension versions</div>
+        </div>
+        <a href="users.html" class="btn btn-secondary btn-sm">Manage Users &rarr;</a>
+      </div>
+      <div id="chart-tier-donut"></div>
+      <div id="extension-breakdown" class="ext-kv"></div>
+    </div>
+  </section>
+
+  <!-- Top Pages by Time Spent & Privacy-Safe Activity Stream -->
+  <section class="grid-2-eq">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Top Pages by Time Spent</h2>
+          <div class="card-sub">Ranked by active visible dwell time (pauses when tab is hidden)</div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Page</th>
+              <th style="text-align:right;">Views</th>
+              <th style="text-align:right;">Visitors</th>
+              <th style="text-align:right;">Total Time</th>
+              <th style="text-align:right;">Avg</th>
+            </tr>
+          </thead>
+          <tbody id="top-pages-tbody">
+            <tr><td colspan="5" class="empty-state">No engagement data recorded in this range yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Privacy-Safe Activity Stream</h2>
+          <div class="card-sub">Pseudonymous userRef only (no emails, resumes, or tokens)</div>
+        </div>
+        <a href="system.html" class="btn btn-secondary btn-sm">Audit Logs &rarr;</a>
+      </div>
+      <div id="activity-feed-list" style="display:flex;flex-direction:column;gap:8px;max-height:320px;overflow-y:auto;">
+        <div class="empty-state">Loading activity stream...</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Daily Trend & Tool Usage -->
+  <section class="grid-2-eq">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Daily Signup Trend</h2>
+          <div class="card-sub">Registrations per day in selected range</div>
+        </div>
       </div>
       <div id="chart-growth-trend"></div>
     </div>
     <div class="card">
       <div class="card-head">
         <div>
-          <h2 class="card-title">User Tier Mix</h2>
-          <div class="card-sub">Free vs Pro Pass distribution</div>
+          <h2 class="card-title">Core Tool Usage</h2>
+          <div class="card-sub">ATS checks, resume builder, cover letters, autofills</div>
         </div>
-        <a href="users.html" class="btn btn-secondary btn-sm">Users &rarr;</a>
-      </div>
-      <div id="chart-tier-donut"></div>
-    </div>
-  </section>
-
-  <!-- Visualizations Row 2 -->
-  <section class="grid-2-eq">
-    <div class="card">
-      <div class="card-head">
-        <div>
-          <h2 class="card-title">Tool Usage Breakdown</h2>
-          <div class="card-sub">All-time executions &amp; today's activity across core tools</div>
-        </div>
-        <a href="content.html" class="btn btn-secondary btn-sm">Manage Flags &rarr;</a>
       </div>
       <div id="chart-tool-bars"></div>
-    </div>
-
-    <div class="card">
-      <div class="card-head">
-        <div>
-          <h2 class="card-title">Live Platform Activity</h2>
-          <div class="card-sub">Auto-refreshes every 15s</div>
-        </div>
-        <a href="system.html" class="btn btn-secondary btn-sm">Audit Logs &rarr;</a>
-      </div>
-      <div id="activity-feed-list" style="display:flex;flex-direction:column;gap:8px;max-height:280px;overflow-y:auto;">
-        <div class="empty-state">Loading activity stream...</div>
-      </div>
     </div>
   </section>
 </div>
 
-<script src="admin-index.js?v=1"></script>
+<script src="admin-index.js?v=2"></script>
 </body>
 </html>

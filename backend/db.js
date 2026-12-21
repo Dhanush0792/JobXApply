@@ -2755,6 +2755,76 @@ module.exports = {
     return row;
   },
 
+  async getAdminDashboardSourceData({ since = 0 } = {}) {
+    const safeSince = Number.isFinite(Number(since)) ? Math.max(0, Number(since)) : 0;
+    if (usePg && pool) {
+      const [usersRes, eventsRes, paymentsRes, refundsRes, statsRes] = await Promise.all([
+        pool.query(`
+          SELECT id, role, tier, status, created_at, last_active_at, last_sync,
+                 extension_version, extension_browser, extension_connected_at
+          FROM users
+        `),
+        pool.query(
+          `SELECT id, event_name, user_id, environment, source, metadata, created_at
+           FROM analytics_events
+           WHERE created_at >= $1
+           ORDER BY created_at DESC
+           LIMIT 5000`,
+          [safeSince]
+        ),
+        pool.query(
+          `SELECT user_id, environment, amount_paise, status, created_at
+           FROM payments
+           WHERE created_at >= $1`,
+          [safeSince]
+        ),
+        pool.query(
+          `SELECT environment, amount_paise, status, created_at
+           FROM refunds
+           WHERE created_at >= $1`,
+          [safeSince]
+        ),
+        pool.query(`
+          SELECT
+            (SELECT COUNT(*)::int FROM reports WHERE status IS NULL OR status = 'open' OR status = 'pending') AS pending_reports,
+            (SELECT COUNT(*)::int FROM userdata WHERE profile IS NOT NULL) AS total_profiles,
+            (SELECT COALESCE(SUM(CASE WHEN jsonb_typeof(applications) = 'array' THEN jsonb_array_length(applications) ELSE 0 END), 0)::int FROM userdata) AS total_apps
+        `)
+      ]);
+      const st = statsRes.rows[0] || {};
+      return {
+        users: usersRes.rows,
+        events: eventsRes.rows,
+        payments: paymentsRes.rows,
+        refunds: refundsRes.rows,
+        pendingReports: Number(st.pending_reports || 0),
+        totalProfiles: Number(st.total_profiles || 0),
+        totalApplications: Number(st.total_apps || 0)
+      };
+    }
+
+    const registry = loadRegistry();
+    return {
+      users: registry.map(u => ({
+        id: u.id,
+        role: u.role || "user",
+        tier: u.tier || "free",
+        status: u.status || "active",
+        createdAt: Number(u.createdAt || 0),
+        lastActiveAt: Number(u.lastActiveAt || u.lastSync || 0),
+        extensionVersion: u.extensionVersion || "",
+        extensionBrowser: u.extensionBrowser || "",
+        extensionConnectedAt: Number(u.extensionConnectedAt || 0)
+      })),
+      events: (memPaymentStore.analyticsEvents || []).filter(e => Number(e.createdAt || 0) >= safeSince),
+      payments: Array.from(memPaymentStore.payments?.values ? memPaymentStore.payments.values() : []).filter(p => Number(p.createdAt || 0) >= safeSince),
+      refunds: Array.from(memPaymentStore.refunds?.values ? memPaymentStore.refunds.values() : []).filter(r => Number(r.createdAt || 0) >= safeSince),
+      pendingReports: 0,
+      totalProfiles: 0,
+      totalApplications: 0
+    };
+  },
+
   async getAnalyticsSummary(environment = null) {
     const counts = {};
     if (usePg && pool) {
