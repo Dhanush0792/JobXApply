@@ -1903,7 +1903,7 @@ function renderNav(container, activePage) {
       container.innerHTML = `
         <header class="jxa-ws-topbar" style="left:0;">
           <a href="index.html" class="jxa-ws-brand-link" style="text-decoration:none;">
-            <img src="assets/app-logo.png?v=7" alt="JobXApply" style="width:28px;height:28px;object-fit:contain;border-radius:6px;">
+            <img src="assets/brand/icon-192.png" alt="JobXApply" style="width:28px;height:28px;object-fit:contain;border-radius:6px;">
             <span>JobXApply</span>
           </a>
           <div class="jxa-ws-topbar-right">
@@ -2279,7 +2279,7 @@ function renderNav(container, activePage) {
     <div class="nav__inner">
       <a href="${token ? 'dashboard.html' : 'index.html'}" class="nav__brand" aria-label="JobXApply Home">
         <div class="nav__brand-icon">
-          <img src="assets/app-logo.png?v=7" alt="JobXApply Logo">
+          <img src="assets/brand/icon-192.png" alt="JobXApply Logo">
         </div>
         <span class="nav__brand-text">Job<span>X</span>Apply</span>
       </a>

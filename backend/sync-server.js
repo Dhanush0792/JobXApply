@@ -4948,7 +4948,7 @@ async function routeRequest(req, res) {
       let rawProfile = {};
       if (activeUser && payload.useProfile !== false) {
         const rawState = await db.getProfile(activeUser.id);
-        rawProfile = (rawState && (rawState.profile || (rawState.profiles && (rawState.profiles[rawState.activeProfile] || Object.values(rawState.profiles)[0])))) || {};
+        rawProfile = (rawState && (rawState.profile || (rawState.profiles && (rawState.profiles[rawState.activeProfileId] || Object.values(rawState.profiles)[0])))) || {};
       }
       const normalized = resumeEngine.normalizeProfileToResume(
         rawProfile,

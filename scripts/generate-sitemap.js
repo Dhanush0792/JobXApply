@@ -29,6 +29,7 @@ const PUBLIC_ROUTES = [
   { path: '/tools.html', changefreq: 'weekly', priority: '0.85' },
   { path: '/portals.html', changefreq: 'weekly', priority: '0.85' },
   { path: '/gov-resizer.html', changefreq: 'weekly', priority: '0.85' },
+  { path: '/autofill-lab-info.html', changefreq: 'weekly', priority: '0.75' },
   { path: '/gov-ssc-cgl.html', changefreq: 'weekly', priority: '0.80' },
   { path: '/gov-ibps-po.html', changefreq: 'weekly', priority: '0.80' },
   { path: '/roadmap-software-engineer.html', changefreq: 'weekly', priority: '0.80' },

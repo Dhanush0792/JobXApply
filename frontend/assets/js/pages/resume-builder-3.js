@@ -1308,7 +1308,7 @@
           body: JSON.stringify({
             templateId: draft.templateId,
             format: "pdf",
-            useProfile: draft.useProfile,
+            useProfile: false,
             draft,
             targetRole: draft.targetRole,
             careerLevel: draft.careerLevel
