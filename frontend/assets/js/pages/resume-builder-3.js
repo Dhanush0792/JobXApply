@@ -958,6 +958,37 @@
     document.addEventListener("click", function (e) {
       const modeBtn = e.target.closest("[data-pg-mode]");
       if (modeBtn) setPageFitMode(modeBtn.dataset.pgMode);
+      const hcBtn = e.target.closest("[data-heading-color]");
+      if (hcBtn) {
+        const col = hcBtn.dataset.headingColor === "#0F4C81" ? "#0F4C81" : "#000000";
+        const accEl = document.getElementById("lay-accent");
+        if (accEl) accEl.value = col;
+        document.querySelectorAll(".jxa-hc-btn").forEach(b => {
+          const isBlue = b.dataset.headingColor === "#0F4C81";
+          const active = b.dataset.headingColor === col;
+          b.classList.toggle("active", active);
+          b.style.background = active ? (isBlue ? "#0F4C81" : "#0A2540") : "transparent";
+          b.style.color = active ? "#FFFFFF" : (isBlue ? "#0F4C81" : "#475569");
+        });
+        markUnsavedAndUpdate();
+      }
+    });
+
+    document.addEventListener("change", function (e) {
+      if (e.target && e.target.id === "intake-template-dropdown") {
+        const sel = document.getElementById("intake-template");
+        const val = e.target.value;
+        if (sel) {
+          if (!Array.from(sel.options).some(o => o.value === val)) {
+            const opt = document.createElement("option");
+            opt.value = val;
+            opt.textContent = val;
+            sel.appendChild(opt);
+          }
+          sel.value = val;
+        }
+        onIntakeTemplateChange();
+      }
     });
 
     function markUnsavedAndUpdate() {

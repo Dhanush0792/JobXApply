@@ -7,16 +7,16 @@
 const TEMPLATE_VERSION = "2026-11-27-v1.0";
 
 const PROFESSIONAL_TEMPLATE_SPECS = [
-  ["J01", "Executive Slate", "#263B4B", "left", "experienced", "Strategy, analytics and general professional roles", ["summary","skills","experience","projects","education"], { skills:"Core skills", experience:"Professional experience", projects:"Selected projects" }],
-  ["J02", "Graduate Professional", "#263B4B", "left", "fresher", "Graduates, students and early-career applicants", ["summary","education","skills","projects","experience"], { skills:"Core skills", projects:"Academic projects" }],
-  ["J03", "Technical Specialist", "#233E56", "left", "experienced", "Software, engineering and IT roles", ["summary","skills","experience","projects","education"], { skills:"Technical skills", projects:"Technical projects" }],
-  ["J04", "Corporate Professional", "#343C45", "center", "experienced", "Operations, HR, sales and customer support", ["summary","experience","skills","achievements","education"], { skills:"Core competencies", experience:"Professional experience" }],
-  ["J05", "Finance & Consulting", "#243E39", "left", "experienced", "Finance, economics and advisory roles", ["summary","skills","experience","education","projects"], { skills:"Core skills" }],
-  ["J06", "Academic & Research", "#263B4B", "left", "experienced", "Academic, postgraduate and research roles", ["summary","education","experience","projects","skills"], {}],
-  ["J07", "Leadership Executive", "#303A46", "left", "experienced", "Leadership and management roles", ["summary","experience","achievements","skills","education","projects"], { achievements:"Key achievements", skills:"Competencies" }],
-  ["J08", "Project Professional", "#304B51", "left", "fresher", "Freelance, design and portfolio-based roles", ["summary","projects","skills","experience","education"], { skills:"Core skills", projects:"Selected projects" }],
-  ["J09", "Career Transition", "#263B4B", "left", "experienced", "Career changers with transferable experience", ["summary","skills","projects","experience","education"], { skills:"Transferable skills", projects:"Relevant projects" }],
-  ["J10", "Modern Minimal", "#292929", "center", "experienced", "A neutral layout for technical and non-technical roles", ["summary","skills","experience","education","projects"], {}]
+  ["J01", "Executive Slate", "#000000", "left", "experienced", "Strategy, analytics and general professional roles", ["summary","skills","experience","projects","education"], { skills:"Core skills", experience:"Professional experience", projects:"Selected projects" }],
+  ["J02", "Graduate Professional", "#000000", "left", "fresher", "Graduates, students and early-career applicants", ["summary","education","skills","projects","experience"], { skills:"Core skills", projects:"Academic projects" }],
+  ["J03", "Technical Specialist", "#000000", "left", "experienced", "Software, engineering and IT roles", ["summary","skills","experience","projects","education"], { skills:"Technical skills", projects:"Technical projects" }],
+  ["J04", "Corporate Professional", "#000000", "center", "experienced", "Operations, HR, sales and customer support", ["summary","experience","skills","achievements","education"], { skills:"Core competencies", experience:"Professional experience" }],
+  ["J05", "Finance & Consulting", "#000000", "left", "experienced", "Finance, economics and advisory roles", ["summary","skills","experience","education","projects"], { skills:"Core skills" }],
+  ["J06", "Academic & Research", "#000000", "left", "experienced", "Academic, postgraduate and research roles", ["summary","education","experience","projects","skills"], {}],
+  ["J07", "Leadership Executive", "#000000", "left", "experienced", "Leadership and management roles", ["summary","experience","achievements","skills","education","projects"], { achievements:"Key achievements", skills:"Competencies" }],
+  ["J08", "Project Professional", "#000000", "left", "fresher", "Freelance, design and portfolio-based roles", ["summary","projects","skills","experience","education"], { skills:"Core skills", projects:"Selected projects" }],
+  ["J09", "Career Transition", "#000000", "left", "experienced", "Career changers with transferable experience", ["summary","skills","projects","experience","education"], { skills:"Transferable skills", projects:"Relevant projects" }],
+  ["J10", "Modern Minimal", "#000000", "center", "experienced", "A neutral layout for technical and non-technical roles", ["summary","skills","experience","education","projects"], {}]
 ];
 
 const PROFESSIONAL_TEMPLATES = Object.fromEntries(PROFESSIONAL_TEMPLATE_SPECS.map(
@@ -135,7 +135,7 @@ const TEMPLATE_REGISTRY = Object.freeze({
     showHeadline: true,
     sectionRule: true,
     sectionUppercase: true,
-    headingColor: "#243B53",
+    headingColor: "#000000",
     defaultSectionOrder: ["summary", "education", "projects", "experience", "skills", "certifications", "additional", "languages"],
     supportedSections: ["summary", "education", "projects", "experience", "skills", "certifications", "achievements", "additional", "languages", "custom"]
   }),
@@ -153,7 +153,7 @@ const TEMPLATE_REGISTRY = Object.freeze({
     showHeadline: true,
     sectionRule: true,
     sectionUppercase: true,
-    headingColor: "#243B53",
+    headingColor: "#000000",
     defaultSectionOrder: ["summary", "experience", "skills", "projects", "education", "certifications", "additional", "languages"],
     supportedSections: ["summary", "experience", "skills", "projects", "education", "certifications", "achievements", "additional", "languages", "custom"]
   }),
