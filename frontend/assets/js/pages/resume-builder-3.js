@@ -385,6 +385,77 @@
     let currentDraftId = "draft_default";
     let currentDraftRevision = null;
     let draftUsesProfile = true;
+
+    function populateToolbarRoleSelector(currentRole) {
+      const sel = document.getElementById("toolbar-role-selector");
+      if (!sel) return;
+      const catalog = window.JXA_ResumeRoles;
+      if (!sel.dataset.populated) {
+        sel.innerHTML = "";
+        const emptyOpt = document.createElement("option");
+        emptyOpt.value = "";
+        emptyOpt.textContent = "Select target role";
+        sel.appendChild(emptyOpt);
+        if (catalog && Array.isArray(catalog.categories) && Array.isArray(catalog.roles)) {
+          catalog.categories.forEach(cat => {
+            const grp = document.createElement("optgroup");
+            grp.label = cat.title;
+            catalog.roles
+              .filter(r => r.categoryId === cat.id)
+              .forEach(r => {
+                const opt = document.createElement("option");
+                opt.value = r.title;
+                opt.textContent = r.title;
+                grp.appendChild(opt);
+              });
+            if (grp.children.length) sel.appendChild(grp);
+          });
+        }
+        sel.dataset.populated = "1";
+      }
+      const val = (currentRole || "").trim();
+      if (val && !Array.from(sel.options).some(o => o.value === val)) {
+        const customOpt = document.createElement("option");
+        customOpt.value = val;
+        customOpt.textContent = val;
+        sel.insertBefore(customOpt, sel.options[1] || null);
+      }
+      sel.value = val;
+    }
+
+    function onToolbarRoleChange(nextRole) {
+      const val = (nextRole || "").trim();
+      const titleEl = document.getElementById("res-title");
+      const intakeEl = document.getElementById("intake-role");
+      if (titleEl) titleEl.value = val;
+      if (intakeEl) intakeEl.value = val;
+      const catalog = window.JXA_ResumeRoles;
+      const match = catalog && Array.isArray(catalog.roles)
+        ? catalog.roles.find(r => r.title.toLowerCase() === val.toLowerCase())
+        : null;
+      const banner = document.getElementById("completeness-assistant-banner");
+      if (banner) {
+        if (match) {
+          const skillsText = Array.isArray(match.skills) ? match.skills.join(", ") : "";
+          banner.style.display = "block";
+          banner.textContent = "";
+          const strong = document.createElement("strong");
+          strong.textContent = match.title + " (" + match.category + "): ";
+          banner.appendChild(strong);
+          const msg = document.createElement("span");
+          msg.textContent = match.prompt + (skillsText ? " Common keywords to review (add only ones you actually have): " + skillsText + "." : "");
+          banner.appendChild(msg);
+        } else {
+          banner.style.display = "none";
+          banner.textContent = "";
+        }
+      }
+      if (typeof updateIntakeTemplateHint === "function") {
+        try { updateIntakeTemplateHint(); } catch (_) {}
+      }
+      markUnsavedAndUpdate();
+    }
+
     function refreshDraftSelector() {
       const sel = document.getElementById("draft-selector");
       if (!sel || !window.JobXApplyResumeStudio) return;
@@ -915,6 +986,7 @@
       document.getElementById("res-name").value = norm.contact.fullName || "";
       document.getElementById("res-headline").value = norm.professional.headline || "";
       document.getElementById("res-title").value = norm.professional.targetRole || "";
+      populateToolbarRoleSelector(norm.professional.targetRole || "");
       document.getElementById("res-experience-category").value = norm.professional.experienceCategory || "";
       document.getElementById("res-email").value = norm.contact.email || "";
       document.getElementById("res-phone").value = norm.contact.phone || "";
@@ -1731,7 +1803,9 @@ document.addEventListener("DOMContentLoaded", function () {
   var bindId = function (id, ev, fn) { var el = document.getElementById(id); if (el) el.addEventListener(ev, fn); };
   bindId("intake-experience", "change", onIntakeCareerChange);
   bindId("intake-role", "input", onIntakeTemplateChange);
+    bindId("res-title", "input", function () { populateToolbarRoleSelector(this.value); });
   bindId("draft-selector", "change", function () { onSwitchDraft(this.value); });
+    bindId("toolbar-role-selector", "change", function () { onToolbarRoleChange(this.value); });
   bindId("resume-section-menu", "change", function () { jumpToResumeSection(this); });
   bindId("res-template-id", "change", onEditorTemplateChange);
   bindId("res-experience-level", "change", onEditorCareerChange);
