@@ -876,7 +876,10 @@
       }
       if (myRev !== previewRevisionCounter) return;
       const sheet = document.getElementById("live-preview-sheet");
-      if (sheet) sheet.innerHTML = Engine.renderResumeHtml(norm, tplId);
+      if (sheet) {
+        sheet.innerHTML = Engine.renderResumeHtml(norm, tplId);
+        applySmartPageGuides(sheet, norm);
+      }
       const pill = document.getElementById("preview-tpl-pill");
       if (pill) pill.textContent = tplId;
 
@@ -892,6 +895,70 @@
       }
       fitPreview();
     }
+
+    let selectedPageMode = "auto";
+
+    function applySmartPageGuides(sheet, norm) {
+      if (!sheet) return;
+      sheet.querySelectorAll(".jxa-page-break-guide").forEach(el => el.remove());
+      const pageSize = String(norm?.layout?.pageSize || "A4").toUpperCase();
+      // 96 DPI pixel heights: A4 = 297mm ≈ 1122.5px, US Letter = 11in = 1056px
+      const pagePx = pageSize === "LETTER" ? 1056 : 1122.5;
+      const contentH = sheet.scrollHeight || 0;
+      const pages = Math.max(1, Math.ceil((contentH - 6) / pagePx));
+      const lastFillPct = Math.max(1, Math.min(100, Math.round(((contentH - (pages - 1) * pagePx) / pagePx) * 100)));
+
+      // Draw non-printing dashed guides at exact page boundaries
+      for (let i = 1; i < pages; i++) {
+        const line = document.createElement("div");
+        line.className = "jxa-page-break-guide";
+        line.style.top = Math.round(i * pagePx) + "px";
+        line.setAttribute("aria-hidden", "true");
+        const tag = document.createElement("span");
+        tag.textContent = `Page ${i + 1} starts here`;
+        line.appendChild(tag);
+        sheet.appendChild(line);
+      }
+
+      const badge = document.getElementById("preview-page-badge");
+      if (badge) {
+        if (pages === 1) {
+          badge.textContent = `${pageSize} · 1 page (${lastFillPct}%)`;
+          badge.style.background = "#DCFCE7";
+          badge.style.color = "#166534";
+        } else if (pages === 2 && lastFillPct < 25) {
+          badge.textContent = `${pageSize} · 2 pages (P2: ${lastFillPct}% — trim or 1 Page)`;
+          badge.style.background = "#FEF3C7";
+          badge.style.color = "#92400E";
+        } else {
+          badge.textContent = `${pageSize} · ${pages} pages (P${pages}: ${lastFillPct}%)`;
+          badge.style.background = "#EDEBFF";
+          badge.style.color = "#4338CA";
+        }
+      }
+    }
+
+    function setPageFitMode(mode) {
+      selectedPageMode = ["auto", "1", "2"].includes(mode) ? mode : "auto";
+      document.querySelectorAll(".jxa-pg-mode").forEach(btn => {
+        const active = btn.dataset.pgMode === selectedPageMode;
+        btn.classList.toggle("active", active);
+        btn.style.background = active ? "#fff" : "transparent";
+        btn.style.color = active ? "#0A2540" : "#475569";
+      });
+      const densityEl = document.getElementById("lay-density");
+      if (densityEl) {
+        if (selectedPageMode === "1") densityEl.value = "compact";
+        else if (selectedPageMode === "2") densityEl.value = "comfortable";
+        else densityEl.value = "balanced";
+      }
+      markUnsavedAndUpdate();
+    }
+
+    document.addEventListener("click", function (e) {
+      const modeBtn = e.target.closest("[data-pg-mode]");
+      if (modeBtn) setPageFitMode(modeBtn.dataset.pgMode);
+    });
 
     function markUnsavedAndUpdate() {
       setSyncBadge("unsaved", "Unsaved Resume Changes");
