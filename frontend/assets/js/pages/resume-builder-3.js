@@ -485,8 +485,8 @@
         name.style.cssText = "margin:0;font-size:15px;font-weight:600;color:#0A2540;line-height:1.3;overflow-wrap:anywhere;";
         const meta = document.createElement("div");
         const levelLabel = d.careerLevel === "experienced" ? "Experienced" : "Fresher";
-        const rolePart = d.targetRole && d.targetRole !== entry.title ? d.targetRole + " · " : "";
-        meta.textContent = `${rolePart}${levelLabel} · Updated ${formatDraftUpdated(entry.updatedAt)}`;
+        const rolePart = d.targetRole && d.targetRole !== entry.title ? d.targetRole + " \u00b7 " : "";
+        meta.textContent = `${rolePart}${levelLabel} \u00b7 Updated ${formatDraftUpdated(entry.updatedAt)}`;
         meta.style.cssText = "font-size:11.5px;color:#5F7089;margin-top:4px;line-height:1.4;";
         titleWrap.append(name, meta);
 
@@ -718,7 +718,7 @@
       row.innerHTML = `
         <div class="cf">
           <div class="fg"><label>Project Name</label><input type="text" data-f="name" placeholder="Task Manager -- REST API"></div>
-          <div class="fg"><label>Project Date or Duration</label><input type="text" data-f="duration" placeholder="e.g. Mar–May 2025"></div>
+          <div class="fg"><label>Project Date or Duration</label><input type="text" data-f="duration" placeholder="e.g. Mar\u2013May 2025"></div>
           <div class="fg"><label>Technologies</label><input type="text" data-f="technologies" placeholder="Java, PostgreSQL, Docker"></div>
           <div class="fg"><label>Live / Demo URL</label><input type="url" data-f="liveUrl" placeholder="https://..."></div>
           <div class="fg"><label>GitHub URL</label><input type="url" data-f="githubUrl" placeholder="https://github.com/..."></div>
@@ -788,7 +788,7 @@
         pill.appendChild(cb);
         pill.appendChild(document.createTextNode(labels[sec] || sec));
         const up = document.createElement("button");
-        up.type = "button"; up.textContent = "â†‘"; up.title = "Move section up";
+        up.type = "button"; up.textContent = "\u2191"; up.title = "Move section up";
         up.style.cssText = "background:none;border:none;color:#5F7089;cursor:pointer;font-size:11px;padding:0 2px;";
         up.onclick = () => {
           if (idx > 0) {
@@ -798,7 +798,7 @@
           }
         };
         const dn = document.createElement("button");
-        dn.type = "button"; dn.textContent = "â†“"; dn.title = "Move section down";
+        dn.type = "button"; dn.textContent = "\u2193"; dn.title = "Move section down";
         dn.style.cssText = "background:none;border:none;color:#5F7089;cursor:pointer;font-size:11px;padding:0 2px;";
         dn.onclick = () => {
           if (idx < sectionOrderState.length - 1) {
@@ -808,7 +808,7 @@
           }
         };
         const pb = document.createElement("button");
-        pb.type = "button"; pb.textContent = manualPageBreaksState[sec] ? "PBâœ“" : "PB"; pb.title = "Toggle manual page break before section";
+        pb.type = "button"; pb.textContent = manualPageBreaksState[sec] ? "PB\u2713" : "PB"; pb.title = "Toggle manual page break before section";
         pb.style.cssText = "background:" + (manualPageBreaksState[sec] ? "#E3E8EE" : "transparent") + ";border:1px solid #E3E8EE;color:#635BFF;cursor:pointer;font-size:9px;padding:1px 4px;border-radius:3px;";
         pb.onclick = () => {
           manualPageBreaksState[sec] = !manualPageBreaksState[sec];
@@ -972,7 +972,7 @@
       const tplObj = Engine.routeTemplate({ explicitTemplateId: tplId });
       const adaptive = Engine.computeAdaptiveLayout ? Engine.computeAdaptiveLayout(norm, tplObj, norm.layout) : null;
       const dPill = document.getElementById("preview-density-pill");
-      if (dPill && adaptive) dPill.textContent = `${adaptive.densityClass} · ${adaptive.layout.bodySizePt} pt · ${adaptive.estimatedPages} ${adaptive.estimatedPages === 1 ? "page" : "pages"}`;
+      if (dPill && adaptive) dPill.textContent = `${adaptive.densityClass} \u00b7 ${adaptive.layout.bodySizePt} pt \u00b7 ${adaptive.estimatedPages} ${adaptive.estimatedPages === 1 ? "page" : "pages"}`;
       const compBox = document.getElementById("completeness-assistant-banner");
       if (compBox && adaptive && adaptive.sparseGuidance && adaptive.sparseGuidance.length) {
         compBox.style.display = "block";
@@ -1009,7 +1009,7 @@
       if (!sheet) return;
       sheet.querySelectorAll(".jxa-page-break-guide").forEach(el => el.remove());
       const pageSize = String(norm?.layout?.pageSize || "A4").toUpperCase();
-      // 96 DPI pixel heights: A4 = 297mm â‰ˆ 1122.5px, US Letter = 11in = 1056px
+      // 96 DPI pixel heights: A4 = 297mm approx 1122.5px, US Letter = 11in = 1056px
       const pagePx = pageSize === "LETTER" ? 1056 : 1122.5;
       const contentH = sheet.scrollHeight || 0;
       const pages = Math.max(1, Math.ceil((contentH - 6) / pagePx));
@@ -1030,15 +1030,15 @@
       const badge = document.getElementById("preview-page-badge");
       if (badge) {
         if (pages === 1) {
-          badge.textContent = `${pageSize} · 1 page (${lastFillPct}%)`;
+          badge.textContent = `${pageSize} \u00b7 1 page (${lastFillPct}%)`;
           badge.style.background = "#DCFCE7";
           badge.style.color = "#166534";
         } else if (pages === 2 && lastFillPct < 25) {
-          badge.textContent = `${pageSize} · 2 pages (P2: ${lastFillPct}% — trim or 1 Page)`;
+          badge.textContent = `${pageSize} \u00b7 2 pages (P2: ${lastFillPct}% \u2014 trim or 1 Page)`;
           badge.style.background = "#FEF3C7";
           badge.style.color = "#92400E";
         } else {
-          badge.textContent = `${pageSize} · ${pages} pages (P${pages}: ${lastFillPct}%)`;
+          badge.textContent = `${pageSize} \u00b7 ${pages} pages (P${pages}: ${lastFillPct}%)`;
           badge.style.background = "#EDEBFF";
           badge.style.color = "#4338CA";
         }
@@ -1147,16 +1147,16 @@
       const panel = document.getElementById("profile-record-review");
       const draftId = currentDraftId;
       panel.hidden = false;
-      panel.textContent = "Checking Career Profile records…";
+      panel.textContent = "Checking Career Profile records\u2026";
       const state = await window.CareerBridgeSync.loadProfile();
       if (draftId !== currentDraftId) { panel.hidden = true; return; }
       const draft = collectEditorDraft();
       const profile = Engine.normalizeProfileToResume(state?.profile || {});
       const groups = {
-        experience: [addExperienceRow, row => [row.role, row.organization, row.startDate].filter(Boolean).join(" · ")],
-        education: [addEducationRow, row => [row.degree, row.institution].filter(Boolean).join(" · ")],
+        experience: [addExperienceRow, row => [row.role, row.organization, row.startDate].filter(Boolean).join(" \u00b7 ")],
+        education: [addEducationRow, row => [row.degree, row.institution].filter(Boolean).join(" \u00b7 ")],
         projects: [addProjectRow, row => row.name],
-        certifications: [addCertificationRow, row => [row.name, row.issuer].filter(Boolean).join(" · ")]
+        certifications: [addCertificationRow, row => [row.name, row.issuer].filter(Boolean).join(" \u00b7 ")]
       };
       panel.replaceChildren();
       const note = document.createElement("p");
@@ -1272,7 +1272,7 @@
     function updateIntakeTemplateHint() {
       const hint = document.getElementById("intake-tpl-resolved-hint");
       const template = Engine.TEMPLATE_REGISTRY[resolveIntakeTemplateId()];
-      if (hint && template) hint.textContent = `Selected: ${template.name.replace(/ \(.*\)$/, "")} · ${FREE_RESUME_TPLS.has(template.id) ? "Free" : "Pro"}${template.description ? ` · ${template.description}` : ""}`;
+      if (hint && template) hint.textContent = `Selected: ${template.name.replace(/ \(.*\)$/, "")} \u00b7 ${FREE_RESUME_TPLS.has(template.id) ? "Free" : "Pro"}${template.description ? ` \u00b7 ${template.description}` : ""}`;
     }
 
     function jumpToResumeSection(select) {
@@ -1299,7 +1299,7 @@
       templates.forEach(tpl => {
         const isFree = FREE_RESUME_TPLS.has(tpl.id);
         const variantLabel = tpl.careerVariant === "experienced" ? "Experienced" : "Fresher";
-        opts.push(`<option value="${tpl.id}">${tpl.id} — ${Engine.escHtml(tpl.name)} (${variantLabel} · ${isFree ? "Free" : "Pro"})</option>`);
+        opts.push(`<option value="${tpl.id}">${tpl.id} \u2014 ${Engine.escHtml(tpl.name)} (${variantLabel} \u00b7 ${isFree ? "Free" : "Pro"})</option>`);
       });
       sel.innerHTML = opts.join("");
       sel.value = prev;
@@ -1319,7 +1319,7 @@
         card.innerHTML = `
           <div class="studio-template-thumb" aria-hidden="true">${template.thumbnail ? `<img src="${template.thumbnail}" alt="" loading="lazy" width="132" height="187" style="width:100%;height:100%;object-fit:contain;">` : '<b></b><i></i><i></i><i></i>'}</div>
           <strong>${Engine.escHtml(template.name.replace(/ \(.*\)$/, ""))}</strong>
-          <small class="studio-template-tier${isFree ? " free" : ""}">${variantLabel} · ${isFree ? "Free" : "Pro"}</small>`;
+          <small class="studio-template-tier${isFree ? " free" : ""}">${variantLabel} \u00b7 ${isFree ? "Free" : "Pro"}</small>`;
         card.addEventListener("click", () => {
           if (template.collection !== "professional") document.getElementById("intake-experience").value = template.careerVariant;
           sel.value = template.id;
@@ -1494,10 +1494,10 @@
       const label = btn.querySelector("span");
       const status = document.getElementById("resume-export-status");
       btn.disabled = true;
-      label.textContent = "Preparing PDF…";
+      label.textContent = "Preparing PDF\u2026";
       const persona = localStorage.getItem("jxa_active_profile_id") || "default";
       const email = localStorage.getItem("jxa_user_email") || "";
-      status.textContent = saveAsDefault ? "Generating your default PDF…" : "Generating your PDF. The download will start automatically.";
+      status.textContent = saveAsDefault ? "Generating your default PDF\u2026" : "Generating your PDF. The download will start automatically.";
       delete status.dataset.error;
       try {
         updatePreview();

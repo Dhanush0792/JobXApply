@@ -1394,25 +1394,12 @@ body.jxa-workspace .accordion-section {
           <div id="profile-record-review" class="role-guidance" hidden></div>
           <div id="resume-warnings-banner" style="display:none;margin-bottom:10px;padding:10px 14px;border-radius:10px;background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;font-size:12.5px;line-height:1.45;"></div>
 
-          <details class="editor-mode-options">
-            <summary>Editing modes</summary>
-          <!-- 3 Editing Mode Tabs (Clean Light Segmented Control) -->
-          <div role="tablist" aria-label="Editor Modes" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;padding:4px;border-radius:999px;background:#FFFFFF;border:1px solid #E3E8EE;">
-            <div style="display:flex;gap:4px;">
-              <button type="button" role="tab" id="tab-mode-fields" aria-selected="true" data-rb-mode="fields" style="padding:6px 14px;border-radius:999px;border:none;cursor:pointer;font-size:13px;font-weight:600;background:#EDEBFF;color:#635BFF;">Fields</button>
-              <button type="button" role="tab" id="tab-mode-visual" aria-selected="false" data-rb-mode="visual" style="padding:6px 14px;border-radius:999px;border:none;cursor:pointer;font-size:13px;font-weight:500;background:transparent;color:#5F7089;">Visual</button>
-              <button type="button" role="tab" id="tab-mode-latex" aria-selected="false" data-rb-mode="latex" style="padding:6px 14px;border-radius:999px;border:none;cursor:pointer;font-size:13px;font-weight:500;background:transparent;color:#5F7089;">LaTeX</button>
-            </div>
-            <span id="preview-density-pill" style="font-family:var(--mono);font-size:11px;color:#5F7089;padding-right:10px;">Balanced</span>
-          </div>
-
-          </details>
           <!-- Fresher Completeness Assistant -->
           <div id="completeness-assistant-banner" style="display:none;margin-bottom:10px;padding:9px 12px;border-radius:8px;background:#F4F2FF;border:1px solid #DDD6FE;color:#33465C;font-size:11.5px;line-height:1.45;"></div>
 
           <div id="mode-fields-pane">
             <div class="studio-section-menu">
-              <h2 id="resume-editor-heading">Edit résumé</h2>
+              <h2 id="resume-editor-heading">Edit resume</h2>
               <label for="resume-section-menu">Edit a section</label>
               <select id="resume-section-menu" >
                 <option value="">Choose a section</option>
@@ -1690,45 +1677,6 @@ body.jxa-workspace .accordion-section {
             </div>
           </div>
           </div><!-- /#mode-fields-pane -->
-
-          <!-- Visual Editing Mode -->
-          <div id="mode-visual-pane" style="display:none;">
-            <div style="display:flex;flex-wrap:wrap;gap:5px;padding:6px 8px;margin-bottom:8px;border-radius:8px;background:#FFFFFF;border:1px solid #E3E8EE;align-items:center;">
-              <button type="button" data-rb-vis="bold" style="padding:4px 9px;font-weight:700;font-size:11.5px;background:#F8FAFC;color:#0A2540;border:1px solid #CBD5E1;border-radius:5px;cursor:pointer;">B</button>
-              <button type="button" data-rb-vis="italic" style="padding:4px 9px;font-style:italic;font-size:11.5px;background:#F8FAFC;color:#0A2540;border:1px solid #CBD5E1;border-radius:5px;cursor:pointer;">I</button>
-              <button type="button" data-rb-vis="underline" style="padding:4px 9px;text-decoration:underline;font-size:11.5px;background:#F8FAFC;color:#0A2540;border:1px solid #CBD5E1;border-radius:5px;cursor:pointer;">U</button>
-              <button type="button" data-rb-vis="insertUnorderedList" style="padding:4px 9px;font-size:11.5px;background:#F8FAFC;color:#0A2540;border:1px solid #CBD5E1;border-radius:5px;cursor:pointer;">• List</button>
-              <button type="button" data-rb-vis="insertOrderedList" style="padding:4px 9px;font-size:11.5px;background:#F8FAFC;color:#0A2540;border:1px solid #CBD5E1;border-radius:5px;cursor:pointer;">1. List</button>
-              <button type="button" data-rb-act="visLink" style="padding:4px 9px;font-size:11.5px;background:#F8FAFC;color:#0A2540;border:1px solid #CBD5E1;border-radius:5px;cursor:pointer;">Link</button>
-              <button type="button" data-rb-act="syncVis" style="margin-left:auto;padding:4px 10px;font-size:11px;font-weight:600;background:#EDEBFF;color:#4F46E5;border:1px solid #C7D2FE;border-radius:5px;cursor:pointer;">Apply Edits</button>
-            </div>
-            <div style="font-size:11.5px;color:#5F7089;margin-bottom:6px;">Edit text directly below, then click Apply Edits to update the resume preview.</div>
-            <div id="visual-editor-surface" style="background:#ffffff;color:#0A2540;padding:18px;border-radius:8px;min-height:420px;box-shadow:0 4px 20px rgba(0,0,0,0.35);font-family:Georgia,serif;"></div>
-          </div>
-
-          <!-- Advanced LaTeX Source Mode -->
-          <div id="mode-latex-pane" style="display:none;">
-            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:7px 9px;margin-bottom:8px;border-radius:8px;background:#FFFFFF;border:1px solid #E3E8EE;">
-              <span id="latex-mod-badge" style="font-family:var(--mono);font-size:10px;color:#15803D;font-weight:700;">Synced with Structured Draft</span>
-              <div style="display:flex;gap:5px;flex-wrap:wrap;">
-                <button type="button" data-rb-act="copyLatexWs" style="padding:3px 8px;font-size:10px;font-family:var(--mono);background:#F8FAFC;color:#334155;border:none;border-radius:4px;cursor:pointer;">Copy .tex</button>
-                <button type="button" data-rb-act="dlLatexWs" style="padding:3px 8px;font-size:10px;font-family:var(--mono);background:#EDEBFF;color:#635BFF;border:1px solid #C7D2FE;border-radius:4px;cursor:pointer;">Download .tex</button>
-                <button type="button" data-rb-act="resetLatex" style="padding:3px 8px;font-size:10px;font-family:var(--mono);background:rgba(245,158,11,0.15);color:#B45309;border:none;border-radius:4px;cursor:pointer;">Reset to Generated</button>
-              </div>
-            </div>
-            <div style="display:flex;gap:5px;margin-bottom:8px;">
-              <input type="text" id="latex-find-input" placeholder="Find..." style="flex:1;background:#FFFFFF;color:#0A2540;border:1px solid #E3E8EE;border-radius:4px;padding:4px 7px;font-size:11px;font-family:var(--mono);">
-              <input type="text" id="latex-replace-input" placeholder="Replace..." style="flex:1;background:#FFFFFF;color:#0A2540;border:1px solid #E3E8EE;border-radius:4px;padding:4px 7px;font-size:11px;font-family:var(--mono);">
-              <button type="button" data-rb-act="latexFind" style="padding:4px 9px;font-size:10px;font-family:var(--mono);background:#F8FAFC;color:#334155;border:none;border-radius:4px;cursor:pointer;">Replace All</button>
-            </div>
-            <div style="padding:9px 12px;margin-bottom:8px;border-radius:8px;background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;font-size:12px;line-height:1.45;">
-              Arbitrary LaTeX source compilation is unavailable in this zero-budget serverless environment. Edit &amp; download <code>.tex</code> for Overleaf or local TeX Live; structured preview/PDF export reflects Fields/Visual modes.
-            </div>
-            <div style="display:flex;border:1px solid #E3E8EE;border-radius:10px;overflow:hidden;background:#0A2540;">
-              <pre id="latex-line-numbers" style="margin:0;padding:10px 8px;background:#06182B;color:#94A3B8;font-family:var(--mono);font-size:12px;line-height:1.5;text-align:right;user-select:none;min-width:34px;overflow:hidden;">1</pre>
-              <textarea id="latex-source-editor" spellcheck="false"   style="flex:1;min-height:400px;background:transparent;color:#E2E8F0;border:none;outline:none;padding:10px;font-family:var(--mono);font-size:12px;line-height:1.5;resize:vertical;"></textarea>
-            </div>
-          </div>
         </div>
 
         <!-- Right: Full-height A4 Preview -->
@@ -1787,7 +1735,7 @@ body.jxa-workspace .accordion-section {
 
   <script src="shared-shell.js?v=sync13"></script>
   <script src="assets/js/resume-layout-flow.js?v=4"></script>
-  <script src="assets/js/resume-engine.js?v=9"></script>
+  <script src="assets/js/resume-engine.js?v=10"></script>
   <script src="assets/js/resume-studio.js?v=1"></script>
   <script src="assets/js/parsing/skill-taxonomy.js"></script>
   <script src="assets/js/resume-roles.js"></script>
@@ -1796,6 +1744,6 @@ body.jxa-workspace .accordion-section {
   <script src="assets/js/resume-intelligence.js?v=5"></script>
   <script src="assets/js/resume-improvements.js?v=1"></script>
   <script src="assets/js/resume-intelligence-ui.js?v=6" defer></script>
-  <script src="assets/js/pages/resume-builder-3.js?v=2"></script>
+  <script src="assets/js/pages/resume-builder-3.js?v=3"></script>
 </body>
 </html>
