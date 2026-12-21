@@ -92,3 +92,23 @@ Items that require owner action (secret rotation, dashboard settings, DNS record
     - Have qualified Indian legal counsel review `frontend/privacy-terms.html` for DPDP Act 2023 and Consumer Protection (E-Commerce) Rules alignment.
     - Complete unconfirmed owner disclosures flagged by `GET /api/legal/config` (legal entity/operator name, business address if required, named Grievance Officer contact).
     - If you later ship an Android wrapper on Google Play, complete the Play Console Data Safety form and verify current target API level requirements.
+
+## Microsoft Edge Add-ons Preparation (edge/prep)
+
+17. **Add official Edge Store Extension ID to backend and frontend allowlists**:
+    - Once Microsoft Partner Center assigns the official 32-character Edge Extension ID:
+      - Add it to `ALLOWED_EXTENSION_IDS` in Render production environment (read in `backend/production-config.js:23,56` and `backend/sync-server.js:807`).
+      - Add it to `jobxapplyTrustedExtensionIds` in `frontend/shared-shell.js:7`.
+    - What breaks if omitted: Production startup fails if `ALLOWED_EXTENSION_IDS` is empty (`production-config.js:23`); if the Edge ID is missing from the list, CORS blocks extension API requests to Render and `frontend/shared-shell.js:23` refuses `chrome.runtime.sendMessage` pairing from the website.
+
+18. **Confirm tested portal list before replacing `<all_urls>`**:
+    - Provide the explicit list of job portals manually tested with `dist/edge` so `host_permissions` and `content_scripts.matches` can be scoped if desired. Do not submit until the permission scope decision is confirmed.
+
+19. **Resolve `chrome.alarms` permission mismatch**:
+    - `extension/background.js:85-86` calls `chrome.alarms.create("jobxapplyEntitlementSync", ...)` and `chrome.alarms.onAlarm.addListener(...)`, while `extension/manifest.json` does not declare `"alarms"` in `permissions`. Decide whether to add `"alarms"` or remove the dead listener before store submission.
+
+20. **Capture real Edge store screenshots and run manual unpacked Edge sandbox test**:
+    - Load `dist/edge` as an unpacked extension in Microsoft Edge (`edge://extensions` -> Developer mode -> Load unpacked).
+    - Test autofill against `https://jobxapply.netlify.app/apply-sandbox.html` (or local `frontend/apply-sandbox.html`) and record pass/fail per field.
+    - Capture real screenshots at `1280x800` (up to 6) with realistic synthetic profile data (no personal emails/names, no "Disconnected" empty states).
+
