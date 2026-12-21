@@ -77,6 +77,24 @@ async function loadDashboard() {
     ]);
 
     const hBadge = document.getElementById('server-badge');
+    if (dashRes.status === 404) {
+      // Graceful fallback while backend is mid-deploy on older commit
+      const statsRes = await adminFetch('/admin/stats', { signal: AbortSignal.timeout(15000) });
+      if (statsRes.ok) {
+        const sJson = await statsRes.json();
+        const st = sJson.stats || {};
+        hBadge.textContent = 'ONLINE';
+        hBadge.className = 'badge badge-ok';
+        if (metaEl) metaEl.textContent = 'Backend updating to v2 — showing live fallback stats';
+        document.getElementById('stat-visitors').textContent = fmtNum(st.pageViews);
+        document.getElementById('stat-page-views').textContent = `${fmtNum(st.pageViews)} page views`;
+        document.getElementById('stat-signups').textContent = fmtNum(st.totalUsers);
+        document.getElementById('stat-total-users').textContent = `${fmtNum(st.totalUsers)} total accounts`;
+        document.getElementById('stat-profiles-apps').textContent = `${fmtNum(st.totalProfiles)} / ${fmtNum(st.totalApplications)}`;
+        document.getElementById('stat-pending-reports').textContent = `${fmtNum(st.pendingReports)} open reports`;
+        return;
+      }
+    }
     if (dashRes.ok) {
       hBadge.textContent = 'ONLINE';
       hBadge.className = 'badge badge-ok';

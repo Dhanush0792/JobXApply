@@ -1815,21 +1815,14 @@ body.jxa-workspace .accordion-section {
                   <button type="button" class="zoom-btn" data-rb-act="zoomFit" title="Fit to Screen" style="border-left:1px solid var(--border-color); margin-left:2px; padding-left:6px;">Fit</button>
                 </div>
 
-                <div style="position:relative; display:flex; align-items:center; gap:6px;">
+                <div style="position:relative; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                   <button type="button" id="btn-export-pdf" class="btn btn-primary" data-rb-act="exportPdf" style="padding: 4px 12px; font-size: 11px; font-family: var(--mono); font-weight: 700; height: 28px; display: inline-flex; align-items: center; gap: 6px;">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                    <span>Export PDF</span>
+                    <span>Download PDF</span>
                   </button>
-                  <button type="button" class="btn btn-secondary" data-rb-act="exportPdfTargeted">Save as extension default</button>
-                  <button type="button" data-rb-act="toggleMenu" style="background:#F8FAFC; border: 1px solid var(--border-color); color: var(--primary); font-size: 14px; font-weight: 700; cursor: pointer; padding: 2px 9px; border-radius: 6px; height: 28px; display: inline-flex; align-items: center; justify-content: center;" title="More Export Formats">
-                    &#8942;
-                  </button>
-                  <div id="dropdown-content" style="display:none;position:absolute;right:0;top:34px;background:#FFFFFF;border:1px solid #E3E8EE;border-radius:12px;box-shadow:0 12px 28px rgba(10,37,64,0.14);z-index:100;min-width:190px;padding:6px;overflow:hidden;">
-                    <a href="#" class="dropdown-item" data-rb-act="exportPdfLink" style="display:block;color:#0A2540;text-decoration:none;border-radius:8px;padding:8px 10px;font-size:12.5px;font-weight:500;">Download Vector PDF</a>
-                    <a href="#" class="dropdown-item" data-rb-act="copyLatexLink" style="display:block;color:#0A2540;text-decoration:none;border-radius:8px;padding:8px 10px;font-size:12.5px;font-weight:500;">Copy LaTeX (.tex)</a>
-                    <a href="#" class="dropdown-item" data-rb-act="dlLatexLink" style="display:block;color:#0A2540;text-decoration:none;border-radius:8px;padding:8px 10px;font-size:12.5px;font-weight:500;">Download .tex</a>
-                    <a href="#" class="dropdown-item" data-rb-act="exportJsonLink" style="display:block;color:#0A2540;text-decoration:none;border-radius:8px;padding:8px 10px;font-size:12.5px;font-weight:500;">Export Normalized JSON</a>
-                  </div>
+                  <button type="button" class="btn btn-secondary" data-rb-act="dlLatexLink" title="Download editable LaTeX (.tex)" style="padding: 4px 10px; font-size: 11px; height: 28px;">Download .tex</button>
+                  <button type="button" class="btn btn-secondary" data-rb-act="exportJsonLink" title="Download normalized JSON" style="padding: 4px 10px; font-size: 11px; height: 28px;">JSON</button>
+                  <button type="button" class="btn btn-secondary" data-rb-act="exportPdfTargeted" title="Save this resume as your extension default" style="padding: 4px 10px; font-size: 11px; height: 28px;">Set Default</button>
                 </div>
               </div>
               <div id="resume-export-status" role="status"></div>

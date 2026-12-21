@@ -2247,6 +2247,24 @@ function renderNav(container, activePage) {
     document.getElementById('jxa-ws-sync-pill')?.addEventListener('click', async () => {
       if (!navigator.onLine) return;
       if (profileSyncIssue?.label === 'Sync conflict') {
+        const useCloud = window.confirm(
+          'Your device and cloud have different saved versions.\n\n' +
+          'Click OK to load the latest cloud version (clears the sync conflict).\n' +
+          'Click Cancel to keep your local draft and edit it on Profile Setup.'
+        );
+        if (useCloud) {
+          setTopbarSyncState('syncing', 'Syncing cloud...');
+          try {
+            const cur = JSON.parse(localStorage.getItem('jxa_local_state') || 'null');
+            if (cur && cur.pending) {
+              safeSetItem('jxa_local_state', JSON.stringify({ ...cur, pending: false }));
+            }
+          } catch (_) {}
+          profileSyncIssue = null;
+          await loadProfile({ preferServer: true });
+          updatePendingSyncTopbarState();
+          return;
+        }
         location.assign('profile-setup.html');
         return;
       }

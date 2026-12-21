@@ -8,21 +8,50 @@ function _adminTokenSync() {
   } catch (_) { return ""; }
 }
 
+const ADMIN_VERIFIED_KEY = "jxa_adm_verified_v1";
+const ADMIN_VERIFIED_TTL_MS = 5 * 60 * 1000;
+
+function _tokenFingerprint(token) {
+  let h = 2166136261;
+  const s = String(token || "");
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(36) + ":" + s.length;
+}
+
 let verifiedAdminToken = "";
 let verifiedAdminAt = 0;
 
 function _isAdminSessionCached(token) {
-  return Boolean(token && token === verifiedAdminToken && Date.now() - verifiedAdminAt < 15 * 60 * 1000);
+  if (!token) return false;
+  if (token === verifiedAdminToken && Date.now() - verifiedAdminAt < ADMIN_VERIFIED_TTL_MS) return true;
+  try {
+    const raw = sessionStorage.getItem(ADMIN_VERIFIED_KEY);
+    if (!raw) return false;
+    const rec = JSON.parse(raw);
+    if (rec && rec.fp === _tokenFingerprint(token) && Date.now() - Number(rec.at || 0) < ADMIN_VERIFIED_TTL_MS) {
+      verifiedAdminToken = token;
+      verifiedAdminAt = Number(rec.at);
+      return true;
+    }
+  } catch (_) {}
+  return false;
 }
 
 function _markAdminVerified(token) {
   verifiedAdminToken = token;
   verifiedAdminAt = Date.now();
+  try {
+    sessionStorage.setItem(ADMIN_VERIFIED_KEY, JSON.stringify({ fp: _tokenFingerprint(token), at: verifiedAdminAt }));
+  } catch (_) {}
 }
 
 function _clearAdminVerified() {
   verifiedAdminToken = "";
   verifiedAdminAt = 0;
+  try { sessionStorage.removeItem(ADMIN_VERIFIED_KEY); } catch (_) {}
 }
 
 (function enforceAdminPreRenderGate() {
@@ -34,6 +63,8 @@ function _clearAdminVerified() {
     window.location.replace("login.html");
     return;
   }
+  // Skip the blocking full-screen skeleton when admin was verified recently in this tab.
+  if (_isAdminSessionCached(tok)) return;
   if (!document.getElementById("jxa-admin-auth-gate")) {
     const gate = document.createElement("style");
     gate.id = "jxa-admin-auth-gate";
