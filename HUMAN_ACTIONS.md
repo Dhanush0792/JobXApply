@@ -34,7 +34,7 @@ Items that require owner action (secret rotation, dashboard settings, DNS record
 
 6. **Decide on `aadhaar` / `pan` fields in profile storage (`P2-01`, High)**:
    - `backend/sync-server.js:298` currently preserves `aadhaar` and `pan` in `userdata` without mandatory field-level encryption.
-   - Decision needed: (a) Remove `aadhaar`/`pan` from unencrypted server-synced profiles (recommended under DPDP Act 2023 data minimization), OR (b) mandate encryption at rest with documented necessity.
+   - Decision made (implemented on `audit/phase-2`): remove `aadhaar` / `pan` / `passport` / `ssn` from server-synced profiles. `extension/content.js` already blocks autofill of these fields, so the extension does not need them stored on the server.
 
 7. **Confirm live Supabase production state (`P2-04`, `P2-05`)**:
    - In Supabase Dashboard: verify all migrations in `backend/migrations/` (including `01_enable_rls.sql` and `production-release/postflight.sql`) have been applied to production.
@@ -48,7 +48,7 @@ Items that require owner action (secret rotation, dashboard settings, DNS record
    - In your DNS provider and Resend Dashboard for the `EMAIL_FROM` sending domain (e.g. `jobxapply.app`):
      - Verify Resend's DKIM TXT/CNAME records.
      - Ensure an SPF TXT record authorizes Resend (`include:amazonses.com` or Resend-specified record).
-     - Add a DMARC record (`_dmarc.<domain>`, starting at `v=DMARC1; p=quarantine; rua=mailto:missionhousehq@gmail.com`).
+     - Add a DMARC record (`_dmarc.<domain>`, starting at `v=DMARC1; p=none; rua=mailto:missionhousehq@gmail.com` per owner decision; move to `p=quarantine` after monitoring reports).
 
 9. **Enable Cloudflare Turnstile in Production (`P4-01`)**:
    - Create a Turnstile widget for `jobxapply.netlify.app` and set `TURNSTILE_SITE_KEY` (frontend/config) and `TURNSTILE_SECRET_KEY` (Render backend env).
@@ -57,13 +57,13 @@ Items that require owner action (secret rotation, dashboard settings, DNS record
 
 10. **Chrome Web Store Readiness & Live Portal Matrix (`P0-02`, `P5-02`, `P5-03`)**:
     - Test autofill manually on real portals: LinkedIn, Naukri, Indeed, Workday, Greenhouse, Lever, and one company career page; record pass/fail per portal.
-    - Prepare Chrome Web Store submission: single-purpose description, per-permission justifications (especially `<all_urls>` or scoped portal list), privacy policy URL (`https://jobxapply.netlify.app/privacy-terms.html`), limited-use disclosure, store screenshots, and confirm version number (`0.2.16` vs `0.2.17`).
+    - Confirm Render `ALLOWED_EXTENSION_IDS` includes comma-separated 32-char IDs for both sideload and Chrome Web Store builds during migration (supported by `backend/production-config.js:56-59`).
 
 ## Phase 6
 
 11. **GST Handling Decision (`P6-01`)**:
     - Confirm whether INR 199 for Pro is GST-inclusive, GST-exclusive, or sold by an entity below the GST registration threshold (note: requires CA/legal confirmation).
-    - Once decided, we will display the exact GST disclosure and a direct Refund & Cancellation Policy link on `frontend/pricing.html`.
+    - Current decision: `pricing.html` shows INR price with NO GST claim and a `TODO(owner/CA)` marker until confirmed.
 
 12. **Razorpay Test-Mode E2E & Webhook Delivery (`P6-02`)**:
     - Keep `ENABLE_PUBLIC_CHECKOUT=false` until approved.
