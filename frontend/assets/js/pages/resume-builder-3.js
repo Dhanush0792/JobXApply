@@ -718,7 +718,7 @@
       row.innerHTML = `
         <div class="cf">
           <div class="fg"><label>Project Name</label><input type="text" data-f="name" placeholder="Task Manager -- REST API"></div>
-          <div class="fg"><label>Project Date or Duration</label><input type="text" data-f="duration" placeholder="e.g. Marâ€“May 2025"></div>
+          <div class="fg"><label>Project Date or Duration</label><input type="text" data-f="duration" placeholder="e.g. Mar–May 2025"></div>
           <div class="fg"><label>Technologies</label><input type="text" data-f="technologies" placeholder="Java, PostgreSQL, Docker"></div>
           <div class="fg"><label>Live / Demo URL</label><input type="url" data-f="liveUrl" placeholder="https://..."></div>
           <div class="fg"><label>GitHub URL</label><input type="url" data-f="githubUrl" placeholder="https://github.com/..."></div>
@@ -972,7 +972,7 @@
       const tplObj = Engine.routeTemplate({ explicitTemplateId: tplId });
       const adaptive = Engine.computeAdaptiveLayout ? Engine.computeAdaptiveLayout(norm, tplObj, norm.layout) : null;
       const dPill = document.getElementById("preview-density-pill");
-      if (dPill && adaptive) dPill.textContent = `${adaptive.densityClass} Â· ${adaptive.layout.bodySizePt} pt Â· ${adaptive.estimatedPages} ${adaptive.estimatedPages === 1 ? "page" : "pages"}`;
+      if (dPill && adaptive) dPill.textContent = `${adaptive.densityClass} · ${adaptive.layout.bodySizePt} pt · ${adaptive.estimatedPages} ${adaptive.estimatedPages === 1 ? "page" : "pages"}`;
       const compBox = document.getElementById("completeness-assistant-banner");
       if (compBox && adaptive && adaptive.sparseGuidance && adaptive.sparseGuidance.length) {
         compBox.style.display = "block";
@@ -1030,15 +1030,15 @@
       const badge = document.getElementById("preview-page-badge");
       if (badge) {
         if (pages === 1) {
-          badge.textContent = `${pageSize} Â· 1 page (${lastFillPct}%)`;
+          badge.textContent = `${pageSize} · 1 page (${lastFillPct}%)`;
           badge.style.background = "#DCFCE7";
           badge.style.color = "#166534";
         } else if (pages === 2 && lastFillPct < 25) {
-          badge.textContent = `${pageSize} Â· 2 pages (P2: ${lastFillPct}% â€” trim or 1 Page)`;
+          badge.textContent = `${pageSize} · 2 pages (P2: ${lastFillPct}% — trim or 1 Page)`;
           badge.style.background = "#FEF3C7";
           badge.style.color = "#92400E";
         } else {
-          badge.textContent = `${pageSize} Â· ${pages} pages (P${pages}: ${lastFillPct}%)`;
+          badge.textContent = `${pageSize} · ${pages} pages (P${pages}: ${lastFillPct}%)`;
           badge.style.background = "#EDEBFF";
           badge.style.color = "#4338CA";
         }
@@ -1147,16 +1147,16 @@
       const panel = document.getElementById("profile-record-review");
       const draftId = currentDraftId;
       panel.hidden = false;
-      panel.textContent = "Checking Career Profile recordsâ€¦";
+      panel.textContent = "Checking Career Profile records…";
       const state = await window.CareerBridgeSync.loadProfile();
       if (draftId !== currentDraftId) { panel.hidden = true; return; }
       const draft = collectEditorDraft();
       const profile = Engine.normalizeProfileToResume(state?.profile || {});
       const groups = {
-        experience: [addExperienceRow, row => [row.role, row.organization, row.startDate].filter(Boolean).join(" Â· ")],
-        education: [addEducationRow, row => [row.degree, row.institution].filter(Boolean).join(" Â· ")],
+        experience: [addExperienceRow, row => [row.role, row.organization, row.startDate].filter(Boolean).join(" · ")],
+        education: [addEducationRow, row => [row.degree, row.institution].filter(Boolean).join(" · ")],
         projects: [addProjectRow, row => row.name],
-        certifications: [addCertificationRow, row => [row.name, row.issuer].filter(Boolean).join(" Â· ")]
+        certifications: [addCertificationRow, row => [row.name, row.issuer].filter(Boolean).join(" · ")]
       };
       panel.replaceChildren();
       const note = document.createElement("p");
@@ -1272,7 +1272,7 @@
     function updateIntakeTemplateHint() {
       const hint = document.getElementById("intake-tpl-resolved-hint");
       const template = Engine.TEMPLATE_REGISTRY[resolveIntakeTemplateId()];
-      if (hint && template) hint.textContent = `Selected: ${template.name.replace(/ \(.*\)$/, "")} Â· ${FREE_RESUME_TPLS.has(template.id) ? "Free" : "Pro"}${template.description ? ` Â· ${template.description}` : ""}`;
+      if (hint && template) hint.textContent = `Selected: ${template.name.replace(/ \(.*\)$/, "")} · ${FREE_RESUME_TPLS.has(template.id) ? "Free" : "Pro"}${template.description ? ` · ${template.description}` : ""}`;
     }
 
     function jumpToResumeSection(select) {
@@ -1299,7 +1299,7 @@
       templates.forEach(tpl => {
         const isFree = FREE_RESUME_TPLS.has(tpl.id);
         const variantLabel = tpl.careerVariant === "experienced" ? "Experienced" : "Fresher";
-        opts.push(`<option value="${tpl.id}">${tpl.id} â€” ${Engine.escHtml(tpl.name)} (${variantLabel} Â· ${isFree ? "Free" : "Pro"})</option>`);
+        opts.push(`<option value="${tpl.id}">${tpl.id} — ${Engine.escHtml(tpl.name)} (${variantLabel} · ${isFree ? "Free" : "Pro"})</option>`);
       });
       sel.innerHTML = opts.join("");
       sel.value = prev;
@@ -1319,7 +1319,7 @@
         card.innerHTML = `
           <div class="studio-template-thumb" aria-hidden="true">${template.thumbnail ? `<img src="${template.thumbnail}" alt="" loading="lazy" width="132" height="187" style="width:100%;height:100%;object-fit:contain;">` : '<b></b><i></i><i></i><i></i>'}</div>
           <strong>${Engine.escHtml(template.name.replace(/ \(.*\)$/, ""))}</strong>
-          <small class="studio-template-tier${isFree ? " free" : ""}">${variantLabel} Â· ${isFree ? "Free" : "Pro"}</small>`;
+          <small class="studio-template-tier${isFree ? " free" : ""}">${variantLabel} · ${isFree ? "Free" : "Pro"}</small>`;
         card.addEventListener("click", () => {
           if (template.collection !== "professional") document.getElementById("intake-experience").value = template.careerVariant;
           sel.value = template.id;
@@ -1494,10 +1494,10 @@
       const label = btn.querySelector("span");
       const status = document.getElementById("resume-export-status");
       btn.disabled = true;
-      label.textContent = "Preparing PDFâ€¦";
+      label.textContent = "Preparing PDF…";
       const persona = localStorage.getItem("jxa_active_profile_id") || "default";
       const email = localStorage.getItem("jxa_user_email") || "";
-      status.textContent = saveAsDefault ? "Generating your default PDFâ€¦" : "Generating your PDF. The download will start automatically.";
+      status.textContent = saveAsDefault ? "Generating your default PDF…" : "Generating your PDF. The download will start automatically.";
       delete status.dataset.error;
       try {
         updatePreview();
