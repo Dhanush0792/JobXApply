@@ -19,6 +19,41 @@ try {
 const resumeEngine = require("./resume-engine");
 const resumePdf = require("./resume-pdf");
 
+function decodePdfText(input) {
+  const raw = Buffer.isBuffer(input) ? input.toString("latin1") : String(input || "");
+  const cmaps = [];
+  for (const m of raw.matchAll(/beginbfchar([\s\S]*?)endbfchar/g)) {
+    const map = new Map();
+    for (const pair of m[1].matchAll(/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g)) {
+      const code = pair[1].toUpperCase();
+      const hex = pair[2];
+      let ch = "";
+      for (let i = 0; i + 4 <= hex.length; i += 4) ch += String.fromCharCode(parseInt(hex.slice(i, i + 4), 16));
+      map.set(code, ch);
+    }
+    if (map.size) cmaps.push(map);
+  }
+  const chunks = [raw];
+  for (const map of cmaps) {
+    const keyLen = map.keys().next().value.length;
+    let out = "";
+    for (const hexStr of raw.matchAll(/<([0-9A-Fa-f]+)>\s*Tj/g)) {
+      const h = hexStr[1].toUpperCase();
+      for (let i = 0; i + keyLen <= h.length; i += keyLen) out += map.get(h.slice(i, i + keyLen)) ?? "";
+      out += " ";
+    }
+    for (const arr of raw.matchAll(/\[([\s\S]*?)\]\s*TJ/g)) {
+      for (const seg of arr[1].matchAll(/<([0-9A-Fa-f]+)>/g)) {
+        const h = seg[1].toUpperCase();
+        for (let i = 0; i + keyLen <= h.length; i += keyLen) out += map.get(h.slice(i, i + keyLen)) ?? "";
+      }
+      out += " ";
+    }
+    chunks.push(out);
+  }
+  return chunks.join("\n");
+}
+
 let passed = 0;
 let failed = 0;
 function assert(cond, msg) {
@@ -216,7 +251,8 @@ async function run() {
     const html = resumeEngine.renderResumeHtml(normalized, "F01");
     const latex = resumeEngine.renderResumeLatex(normalized, "F01");
     const pdf = resumePdf.generateResumePdfBuffer(normalized, "F01");
-    assert(markers.every(marker => html.includes(marker) && latex.includes(marker) && pdf.includes(marker)),
+    const pdfText = decodePdfText(pdf);
+    assert(markers.every(marker => html.includes(marker) && latex.includes(marker) && pdfText.includes(marker)),
       `${label} draft preserves recovered content in HTML, LaTeX and PDF`);
     assert(!/\[object Object\]|8\.83\/10\/10|Immediately days notice period/.test(html) &&
       normalized.skillGroups.some(group => group.category === "Frontend" && group.items.includes("HTML/CSS")) &&
@@ -235,7 +271,7 @@ async function run() {
   const completeOutputs = [
     resumeEngine.renderResumeHtml(selectedAchievements),
     resumeEngine.renderResumeLatex(selectedAchievements),
-    resumePdf.generateResumePdfBuffer(selectedAchievements).toString("latin1")
+    decodePdfText(resumePdf.generateResumePdfBuffer(selectedAchievements))
   ];
   assert(completeOutputs.every(output => output.includes("Earned a research scholarship.") && output.includes("Presented a technical talk.")),
     "Education and stand-alone achievements are visible in all three output formats");
@@ -338,8 +374,9 @@ async function run() {
     }, extensionAccount, extensionOrigin);
     assert(invalidJd.status === 400 && invalidJd.json?.code === "INVALID_JOB_DESCRIPTION", "Extension rejects an unrelated article before export");
     const validJd = await reqRaw(PORT, "POST", "/resume/generate", targeted, extensionAccount, extensionOrigin);
-    assert(validJd.status === 200 && validJd.text.startsWith("%PDF-") && validJd.text.includes("PostgreSQL") &&
-      !validJd.text.includes("(Python)"), "Extension-origin PDF uses the saved profile and does not add an unmet requirement");
+    const validJdText = decodePdfText(validJd.buf);
+    assert(validJd.status === 200 && validJd.text.startsWith("%PDF-") && validJdText.includes("PostgreSQL") &&
+      !validJdText.includes("Python"), "Extension-origin PDF uses the saved profile and does not add an unmet requirement");
     if (validJd.status === 200) fs.writeFileSync(path.join(sampleDir, "targeted-extension.pdf"), validJd.buf);
     const usage = await reqRaw(PORT, "GET", "/usage", null, extensionAccount);
     assert(usage.json?.usage?.tailoredResumeExports?.used === 1 && usage.json?.usage?.resumeExports?.used === 1,
