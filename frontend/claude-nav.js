@@ -17,7 +17,7 @@
     .jxa-lk svg{transition:transform .2s cubic-bezier(.2,1,.2,1)}
     .jxa-lk button[aria-expanded=true] svg{transform:rotate(180deg)}
     .jxa-cta{margin-left:auto;display:flex;align-items:center;gap:8px}
-    .jxa-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 18px;border-radius:99px;background:#635BFF;color:#fff !important;font:500 14.5px "Geist",system-ui,sans-serif;border:0;cursor:pointer;text-decoration:none !important;transition:background .15s,transform .15s}
+    .jxa-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 18px;border-radius:99px;background:#635BFF;color:#fff !important;font:500 14.5px "Geist",system-ui,sans-serif;border:0;cursor:pointer;white-space:nowrap;text-decoration:none !important;transition:background .15s,transform .15s}
     .jxa-btn:hover{background:#5249F0}
     .jxa-btn.g{background:none;color:#0A2540 !important}.jxa-btn.g:hover{background:rgba(10,37,64,.05)}
     .jxa-mega{position:fixed;left:0;right:0;top:76px;pointer-events:none;z-index:59;opacity:0;visibility:hidden;transition:opacity .18s}

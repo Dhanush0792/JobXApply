@@ -1725,6 +1725,7 @@ async function routeRequest(req, res) {
       ok: true,
       status: "online",
       version: "1.2.0",
+      commitSha: (process.env.RENDER_GIT_COMMIT || process.env.DEPLOY_SHA || "").slice(0, 12) || null,
       paymentHealth: {
         configured: pHealth.configured,
         webhookConfigured: pHealth.webhookConfigured,

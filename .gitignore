@@ -23,3 +23,7 @@ database/users/*
 *.key
 *.pfx
 *.p12
+
+prod-ca-2021.crt
+.posit/
+.tabnine/

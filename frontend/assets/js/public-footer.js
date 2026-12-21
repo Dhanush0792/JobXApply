@@ -3,6 +3,11 @@
 
   if (!document.querySelector('footer')) return;
 
+  var pubFt = document.getElementById('pub-ft');
+  if (pubFt && !localStorage.getItem('jxa_token')) {
+    pubFt.style.display = 'block';
+  }
+
   var stylesheet = document.createElement('link');
   stylesheet.rel = 'stylesheet';
   stylesheet.href = 'assets/css/public-footer.css?v=1';
