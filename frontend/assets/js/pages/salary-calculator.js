@@ -23,13 +23,13 @@
   const guestBanner = document.getElementById('guest-cta-banner');
 
   if ((token || userEmail) && badgeText) {
-    badgeText.textContent = 'Cloud Synced \u2022 Verified Market Data';
+    badgeText.textContent = 'Cloud Synced \u2022 Static Indicative Estimates';
   } else if (guestBanner) {
     guestBanner.style.display = 'flex';
   }
 })();
 
-// ── Verified Salary Benchmarks ───────────────────────────────────────────────
+// â”€â”€ Verified Salary Benchmarks â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const SALARY_BENCHMARKS = {
   swe_junior: { baseUsd: [95000, 115000, 135000, 150000], baseInr: [7, 10, 14, 18] },
   swe_mid:    { baseUsd: [125000, 145000, 170000, 195000], baseInr: [14, 18, 26, 35] },
@@ -71,7 +71,7 @@ function runSalaryBenchmark() {
   const p75 = Math.round(baseArr[2] * locMult);
   const p90 = Math.round(baseArr[3] * locMult);
 
-  const prefix = isIndia ? '₹' : '$';
+  const prefix = isIndia ? 'â‚¹' : '$';
   const suffix = isIndia ? ' LPA' : '';
 
   // Calculate Standing
@@ -187,7 +187,7 @@ Warm regards,
 
 Thank you for putting this offer package together. I am very enthusiastic about the work ahead and eager to hit the ground running.
 
-I understand there may be internal salary bands for the base compensation of ${currAmt}. If base salary cannot be adjusted, would the team consider a one-time sign-on bonus of [e.g. $10,000 / ₹2,00,000] or an adjustment to the initial equity grant?
+I understand there may be internal salary bands for the base compensation of ${currAmt}. If base salary cannot be adjusted, would the team consider a one-time sign-on bonus of [e.g. $10,000 / â‚¹2,00,000] or an adjustment to the initial equity grant?
 
 Bridging this gap would make my decision immediate and complete. I look forward to your thoughts.
 
@@ -215,7 +215,7 @@ function copyEmailTemplate() {
   navigator.clipboard.writeText(preview.textContent).then(() => {
     const status = document.getElementById('copy-status');
     if (status) {
-      status.textContent = '✓ Copied to clipboard!';
+      status.textContent = 'âœ“ Copied to clipboard!';
       setTimeout(() => status.textContent = '', 2500);
     }
   });
