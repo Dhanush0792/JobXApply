@@ -73,8 +73,14 @@
     </div>
   </section>
 
+  <!-- Mode Tabs -->
+  <section style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;" role="tablist">
+    <button type="button" class="btn btn-primary btn-sm" id="tab-btn-accounts" role="tab" aria-selected="true">Account Directory</button>
+    <button type="button" class="btn btn-secondary btn-sm" id="tab-btn-activity" role="tab" aria-selected="false">Privacy-Safe Activity Stream</button>
+  </section>
+
   <!-- Users Table Card -->
-  <section class="card">
+  <section class="card" id="panel-accounts">
     <div class="toolbar">
       <input type="text" id="search-input" class="input" placeholder="Search name, masked email, or ID">
       <select id="filter-tier" class="select">
@@ -117,6 +123,49 @@
       </table>
     </div>
   </section>
+
+  <!-- Privacy-Safe Activity Stream Card -->
+  <section class="card" id="panel-activity" hidden>
+    <div class="toolbar">
+      <select id="activity-range" class="select">
+        <option value="24h">Last 24h</option>
+        <option value="7d" selected>Last 7 days</option>
+        <option value="30d">Last 30 days</option>
+        <option value="90d">Last 90 days</option>
+      </select>
+      <select id="activity-event-filter" class="select">
+        <option value="">All Events</option>
+        <option value="landing_page_view">landing_page_view</option>
+        <option value="page_view">page_view</option>
+        <option value="page_engagement">page_engagement (time spent)</option>
+        <option value="extension_installed">extension_installed</option>
+        <option value="autofill_succeeded">autofill_succeeded</option>
+        <option value="autofill_failed">autofill_failed</option>
+        <option value="ats_checker_used">ats_checker_used</option>
+        <option value="resume_builder_used">resume_builder_used</option>
+        <option value="cover_letter_tool_used">cover_letter_tool_used</option>
+      </select>
+      <button type="button" class="btn btn-secondary btn-sm" id="btn-refresh-activity">Refresh Stream</button>
+      <span id="activity-stream-status" role="status" style="font-size:12px;color:var(--dim);">Pseudonymous userRef only (no emails, resumes, or tokens)</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>User Ref</th>
+            <th>Event</th>
+            <th>Page / Portal</th>
+            <th style="text-align:right;">Active Time</th>
+            <th>Source</th>
+            <th>When</th>
+          </tr>
+        </thead>
+        <tbody id="activity-tbody">
+          <tr><td colspan="6" class="empty-state">Select Activity Stream to load events.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
 </div>
 
 <!-- User Inspector Modal -->
@@ -148,6 +197,9 @@
     <p id="drawerProfileStatus" role="status" hidden></p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
       <button type="button" class="btn btn-secondary btn-sm" id="drawerRetryBtn" hidden>Retry</button>
+      <a class="btn btn-secondary btn-sm" id="drawerMailtoBtn" href="#" hidden>Email User</a>
+      <button type="button" class="btn btn-primary btn-sm" id="drawerGrantProBtn" disabled>Grant Pro (30d)</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="drawerRevokeProBtn" disabled>Revoke Pro</button>
       <button type="button" class="btn btn-secondary btn-sm" id="drawerRevokeBtn" disabled>Revoke Sessions</button>
       <button type="button" class="btn btn-danger btn-sm" id="drawerSuspendBtn" disabled>Suspend</button>
     </div>

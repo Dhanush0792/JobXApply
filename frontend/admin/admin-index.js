@@ -5,6 +5,42 @@ let currentRange = ['24h', '7d', '30d', '90d', 'all'].includes(params.get('range
 let currentEnv = params.get('env') === 'test' ? 'test' : 'live';
 let refreshTimer = null;
 let loadingDashboard = false;
+let lastTopPages = [];
+
+function csvCell(val) {
+  let s = String(val == null ? '' : val).replace(/\r?\n/g, ' ');
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return '"' + s.replace(/"/g, '""') + '"';
+}
+
+function exportTopPagesCsv() {
+  if (!lastTopPages.length) {
+    showToast('No page dwell data to export yet.', 'info');
+    return;
+  }
+  const lines = [['Path', 'Views', 'Unique Visitors', 'Total Active Seconds', 'Avg Active Seconds'].map(csvCell).join(',')];
+  lastTopPages.forEach(p => {
+    lines.push([p.path, p.views, p.uniqueVisitors, p.totalActiveSeconds, p.avgActiveSeconds].map(csvCell).join(','));
+  });
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `jobxapply-top-pages-${currentRange}-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  showToast('Exported Top Pages CSV', 'success');
+}
+
+async function fetchWithWakeRetry(url, metaEl) {
+  try {
+    return await adminFetch(url, { signal: AbortSignal.timeout(15000) });
+  } catch (firstErr) {
+    if (metaEl) metaEl.textContent = 'Waking backend server… retrying';
+    await new Promise(r => setTimeout(r, 2000));
+    return adminFetch(url, { signal: AbortSignal.timeout(25000) });
+  }
+}
 
 function fmtDuration(sec) {
   const s = Math.max(0, Math.round(Number(sec || 0)));
@@ -34,11 +70,9 @@ async function loadDashboard() {
   const t0 = performance.now();
   try {
     const [dashRes, streamRes] = await Promise.all([
-      adminFetch(`/admin/dashboard?range=${encodeURIComponent(currentRange)}&env=${encodeURIComponent(currentEnv)}`, {
-        signal: AbortSignal.timeout(12000)
-      }),
+      fetchWithWakeRetry(`/admin/dashboard?range=${encodeURIComponent(currentRange)}&env=${encodeURIComponent(currentEnv)}`, metaEl),
       adminFetch(`/admin/activity-stream?range=${encodeURIComponent(currentRange)}&limit=30`, {
-        signal: AbortSignal.timeout(12000)
+        signal: AbortSignal.timeout(20000)
       })
     ]);
 
@@ -114,6 +148,7 @@ async function loadDashboard() {
 
     // Top pages by time spent
     const pages = Array.isArray(d.topPagesByTime) ? d.topPagesByTime : [];
+    lastTopPages = pages;
     document.getElementById('top-pages-tbody').innerHTML = pages.length
       ? pages.map(p => `<tr>
           <td style="font-family:var(--m);font-size:12px;">${escHtml(p.path)}</td>
@@ -181,6 +216,8 @@ function configureAutoRefresh(ms) {
 }
 
 document.getElementById('btn-refresh-overview').addEventListener('click', () => loadDashboard());
+const expPagesBtn = document.getElementById('btn-export-pages-csv');
+if (expPagesBtn) expPagesBtn.addEventListener('click', exportTopPagesCsv);
 document.querySelectorAll('.range-pill').forEach(btn => {
   btn.addEventListener('click', () => {
     currentRange = btn.dataset.range;

@@ -72,6 +72,7 @@ function renderTable(users) {
         <td style="font-family:var(--m);font-size:12px;color:var(--dim);">${escHtml(timeSince(u.lastLoginAt || u.createdAt))}</td>
         <td>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${u.email ? `<button type="button" class="btn btn-secondary btn-sm" data-user-action="copy-email" data-user-email="${escHtml(u.email)}">Copy Email</button>` : ''}
             <button type="button" class="btn btn-secondary btn-sm" data-user-action="inspect" data-user-id="${escHtml(u.id)}">Inspect</button>
             <button type="button" class="btn btn-secondary btn-sm" data-user-action="revoke" data-user-id="${escHtml(u.id)}">Revoke</button>
             ${isSusp
@@ -87,6 +88,13 @@ function renderTable(users) {
 document.getElementById('users-tbody').addEventListener('click', event => {
   const button = event.target.closest('[data-user-action]');
   if (!button) return;
+  if (button.dataset.userAction === 'copy-email') {
+    const email = button.dataset.userEmail || '';
+    if (email && navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(email).then(() => showToast('Copied email: ' + email, 'success')).catch(() => showToast('Copy blocked by browser', 'error'));
+    }
+    return;
+  }
   const actions = { inspect: inspectUserProfile, revoke: revokeUserSessions, suspend: suspendUser, reinstate: reinstateUser };
   actions[button.dataset.userAction]?.(button.dataset.userId);
 });
@@ -109,9 +117,15 @@ async function inspectUserProfile(userId) {
   const retry = document.getElementById('drawerRetryBtn');
   const revoke = document.getElementById('drawerRevokeBtn');
   const suspend = document.getElementById('drawerSuspendBtn');
+  const grantProBtn = document.getElementById('drawerGrantProBtn');
+  const revokeProBtn = document.getElementById('drawerRevokeProBtn');
+  const mailtoBtn = document.getElementById('drawerMailtoBtn');
   status.hidden = retry.hidden = true;
+  if (mailtoBtn) mailtoBtn.hidden = true;
   revoke.disabled = suspend.disabled = true;
-  for (const el of [retry, revoke, suspend]) el.onclick = null;
+  if (grantProBtn) grantProBtn.disabled = true;
+  if (revokeProBtn) revokeProBtn.disabled = true;
+  for (const el of [retry, revoke, suspend, grantProBtn, revokeProBtn]) if (el) el.onclick = null;
   document.getElementById('drawerAppsTitle').textContent = '03 // CONNECTION AND CONSENT';
   const backdrop = document.getElementById('userDrawerBackdrop');
   backdrop.classList.add('open');
@@ -139,6 +153,20 @@ async function inspectUserProfile(userId) {
       u.legal?.termsVersion ? `Terms v${u.legal.termsVersion}` : ""
     ].filter(Boolean).join(' · ') || 'Connection details unavailable';
     revoke.onclick = () => revokeUserSessions(userId, false);
+    if (mailtoBtn && u.email) {
+      const subj = encodeURIComponent('JobXApply Account Update');
+      const body = encodeURIComponent('Hi ' + (u.name || 'there') + ',\n\nThanks for using JobXApply.\n\nBest,\nSiddilingam Dhanush\nJobXApply (MissionHouse)');
+      mailtoBtn.href = `mailto:${encodeURIComponent(u.email)}?subject=${subj}&body=${body}`;
+      mailtoBtn.hidden = false;
+    }
+    if (grantProBtn) {
+      grantProBtn.disabled = false;
+      grantProBtn.onclick = () => quickGrantAction(userId, 'grant');
+    }
+    if (revokeProBtn) {
+      revokeProBtn.disabled = false;
+      revokeProBtn.onclick = () => quickGrantAction(userId, 'revoke');
+    }
     const suspBtn = suspend;
     revoke.disabled = suspend.disabled = false;
     if (u.status === 'suspended') {
@@ -218,6 +246,60 @@ async function exportUsersCSV() {
   }
 }
 
+async function quickGrantAction(userId, action) {
+  const promptText = action === 'grant'
+    ? 'Reason for granting 30-day Pro Pass (required for audit log):'
+    : 'Reason for revoking Pro Pass (required for audit log):';
+  const reason = window.prompt(promptText);
+  if (!reason || !reason.trim()) return;
+  try {
+    const res = await adminFetch('/admin/grants', {
+      method: 'POST',
+      body: JSON.stringify({ userId, action, days: 30, environment: 'live', reason: reason.trim() })
+    });
+    const out = await res.json().catch(() => ({}));
+    if (res.ok) {
+      showToast(action === 'grant' ? 'Pro Pass granted (audited)' : 'Pro Pass revoked (audited)', 'success');
+      closeDrawer();
+      loadUsers();
+    } else {
+      showToast(out.error || `Failed (${res.status})`, 'error');
+    }
+  } catch (_) {
+    showToast('Network error', 'error');
+  }
+}
+
+async function loadActivityStream() {
+  const tbody = document.getElementById('activity-tbody');
+  const statusEl = document.getElementById('activity-stream-status');
+  const range = document.getElementById('activity-range')?.value || '7d';
+  const eventFilter = document.getElementById('activity-event-filter')?.value || '';
+  if (!tbody) return;
+  if (statusEl) statusEl.textContent = 'Loading privacy-safe activity stream…';
+  try {
+    const q = new URLSearchParams({ range, event: eventFilter, limit: '100' });
+    const res = await adminFetch(`/admin/activity-stream?${q}`, { signal: AbortSignal.timeout(15000) });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error('Stream unavailable');
+    const items = Array.isArray(data.items) ? data.items : [];
+    if (statusEl) statusEl.textContent = `${fmtNum(items.length)} pseudonymous events (no emails, names, or resumes)`;
+    tbody.innerHTML = items.length
+      ? items.map(ev => `<tr>
+          <td style="font-family:var(--m);font-size:12px;color:var(--ind);">${escHtml(ev.userRef)}</td>
+          <td><strong>${escHtml(ev.eventName)}</strong></td>
+          <td style="font-family:var(--m);font-size:12px;color:var(--dim);">${escHtml(ev.path || ev.portal || ev.featureKey || '--')}</td>
+          <td style="font-family:var(--m);text-align:right;">${ev.activeSeconds != null ? escHtml(ev.activeSeconds + 's') : '--'}</td>
+          <td>${escHtml(ev.source || 'web')}</td>
+          <td style="font-family:var(--m);font-size:11.5px;color:var(--dim);">${escHtml(timeSince(ev.createdAt))}</td>
+        </tr>`).join('')
+      : '<tr><td colspan="6" class="empty-state">No events matching this filter.</td></tr>';
+  } catch {
+    if (statusEl) statusEl.textContent = 'Could not load activity stream.';
+    tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Activity stream unavailable.</td></tr>';
+  }
+}
+
 document.addEventListener("DOMContentLoaded", function () {
   var exp = document.getElementById("btn-export-users-csv");
   if (exp) exp.addEventListener("click", exportUsersCSV);
@@ -229,4 +311,38 @@ document.addEventListener("DOMContentLoaded", function () {
   if (card) card.addEventListener("click", function (e) { e.stopPropagation(); });
   var cl = document.getElementById("btn-close-drawer");
   if (cl) cl.addEventListener("click", function () { closeDrawer(); });
+
+  var tabAcc = document.getElementById("tab-btn-accounts");
+  var tabAct = document.getElementById("tab-btn-activity");
+  var panelAcc = document.getElementById("panel-accounts");
+  var panelAct = document.getElementById("panel-activity");
+  function switchTab(mode) {
+    var isAct = mode === 'activity';
+    if (panelAcc) panelAcc.hidden = isAct;
+    if (panelAct) panelAct.hidden = !isAct;
+    if (tabAcc) { tabAcc.className = isAct ? 'btn btn-secondary btn-sm' : 'btn btn-primary btn-sm'; tabAcc.setAttribute('aria-selected', String(!isAct)); }
+    if (tabAct) { tabAct.className = isAct ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'; tabAct.setAttribute('aria-selected', String(isAct)); }
+    if (isAct) loadActivityStream();
+  }
+  if (tabAcc) tabAcc.addEventListener("click", function () { switchTab('accounts'); });
+  if (tabAct) tabAct.addEventListener("click", function () { switchTab('activity'); });
+  var refAct = document.getElementById("btn-refresh-activity");
+  if (refAct) refAct.addEventListener("click", loadActivityStream);
+  var actRange = document.getElementById("activity-range");
+  if (actRange) actRange.addEventListener("change", loadActivityStream);
+  var actFilter = document.getElementById("activity-event-filter");
+  if (actFilter) actFilter.addEventListener("change", loadActivityStream);
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === 'Escape') { closeDrawer(); return; }
+    if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+    if (e.key === '/') {
+      e.preventDefault();
+      var s = document.getElementById('search-input');
+      if (s && panelAcc && !panelAcc.hidden) s.focus();
+    } else if (e.key === 'r' || e.key === 'R') {
+      if (panelAct && !panelAct.hidden) loadActivityStream();
+      else loadUsers();
+    }
+  });
 });

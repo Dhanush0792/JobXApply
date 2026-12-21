@@ -28,7 +28,14 @@ async function loadPaymentsDashboard() {
           <td style="font-family:var(--m);font-size:11.5px;">${escHtml(p.userId)}</td>
           <td><strong>₹${(Number(p.amount || 0) / 100).toFixed(0)}</strong></td>
           <td><span class="badge badge-mut">${escHtml(p.paymentStatus)}</span></td>
-          <td><span class="badge badge-ok">${escHtml(p.entitlementStatus)}</span></td>
+          <td><span class="badge badge-ok">${escHtml(p.entitlementStatus)}</span>
+            <button type="button" class="btn btn-secondary btn-sm" style="margin-left:6px;padding:2px 8px;font-size:11px;"
+              data-copy-receipt="1"
+              data-pay-id="${escHtml(p.razorpayPaymentId)}"
+              data-ord-id="${escHtml(p.razorpayOrderId)}"
+              data-amt="${escHtml((Number(p.amount || 0) / 100).toFixed(0))}"
+              data-env="${escHtml(p.environment)}">Copy Receipt</button>
+          </td>
         </tr>
       `).join('') || '<tr><td colspan="7" class="empty-state">No payments recorded yet.</td></tr>';
 
@@ -63,6 +70,24 @@ async function loadPaymentsDashboard() {
 
 document.getElementById('refresh-btn').addEventListener('click', loadPaymentsDashboard);
 document.getElementById('env-filter').addEventListener('change', loadPaymentsDashboard);
+document.getElementById('payments-tbody').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-copy-receipt]');
+  if (!btn) return;
+  const text = [
+    'JobXApply (MissionHouse) — Payment Receipt',
+    'Website: https://jobxapply.netlify.app',
+    `Mode: ${String(btn.dataset.env || 'live').toUpperCase()}`,
+    `Payment ID: ${btn.dataset.payId || 'N/A'}`,
+    `Order ID: ${btn.dataset.ordId || 'N/A'}`,
+    `Amount Paid: INR ${btn.dataset.amt || '199'} (30-day Pro Pass, one-time prepaid, no auto-renewal)`,
+    'Support: missionhousehq@gmail.com (Mon-Sat, 10 AM-6 PM IST)'
+  ].join('\n');
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(text)
+      .then(() => showToast('Receipt copied — paste into email to send!', 'success'))
+      .catch(() => showToast('Clipboard blocked by browser', 'error'));
+  }
+});
 document.getElementById('grant-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const res = await adminFetch('/admin/grants', {
