@@ -49,6 +49,12 @@
       return { ok: true, format: "docx" };
     }
     if (name.endsWith(".txt")) {
+      const probe = new Uint8Array(arrayBuffer.slice(0, Math.min(arrayBuffer.byteLength, 8192)));
+      for (let i = 0; i < probe.length; i++) {
+        if (probe[i] === 0x00) {
+          return { ok: false, code: "BINARY_TXT_CONTENT", error: "The .txt file appears to contain binary data." };
+        }
+      }
       return { ok: true, format: "txt" };
     }
     return { ok: false, code: "UNSUPPORTED_FORMAT", error: "Supported formats are text-based PDF, DOCX, and TXT." };
@@ -68,8 +74,8 @@
       .replace(/\uFB00/g, "ff")
       .replace(/\uFB03/g, "ffi")
       .replace(/\uFB04/g, "ffl");
-    // Normalize exotic bullet glyphs to standard bullet '• '
-    s = s.replace(/^([ \t]*)[◦▪▫●○■□➤➢➣✓✔➔➜–]\s+/gm, "$1• ");
+    // Normalize exotic bullet glyphs to standard bullet 'â€¢ '
+    s = s.replace(/^([ \t]*)[â—¦â–ªâ–«â—â—‹â– â–¡âž¤âž¢âž£âœ“âœ”âž”âžœâ€“]\s+/gm, "$1â€¢ ");
     return s;
   }
 
@@ -80,7 +86,7 @@
   function reconstructWrappedLines(text, isSectionHeading = () => false) {
     const lines = normalizeUnicodeAndTypography(text).split("\n");
     const out = [];
-    const isBullet = (l) => /^\s*(?:•|-|\*|\d+[.)])\s+/.test(l);
+    const isBullet = (l) => /^\s*(?:â€¢|-|\*|\d+[.)])\s+/.test(l);
     const isKeyValueLabel = (l) => /^[A-Za-z][A-Za-z0-9 &/+-]{1,32}:\s+\S/.test(l.trim());
     const isHeadingLike = (l) => {
       const t = l.trim();
@@ -305,7 +311,7 @@
     }
     let s = html
       .replace(/<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/gi, "\n\n$1\n")
-      .replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, "\n• $1")
+      .replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, "\nâ€¢ $1")
       .replace(/<tr[^>]*>([\s\S]*?)<\/tr>/gi, "\n$1")
       .replace(/<\/t[dh]>/gi, " | ")
       .replace(/<\/p>|<br\s*\/?>/gi, "\n")
