@@ -531,123 +531,24 @@
       background: rgba(0, 243, 255, 0.4);
     }
 
+    /* Allow resume-engine.js inline template styles (J01-J10, F01-E03) to match the PDF 1:1 */
     .preview-sheet,
-    #live-preview-sheet,
-    .preview-sheet *,
-    #live-preview-sheet * {
-      color: #000000 !important;
-      font-family: 'Times New Roman', Times, Georgia, serif !important;
-      box-sizing: border-box;
-    }
-
-    .preview-sheet {
-      background: #ffffff !important;
-      color: #000000 !important;
-      padding: 48px 52px;
+    #live-preview-sheet {
+      background: #ffffff;
       border-radius: 2px;
-      font-family: 'Times New Roman', Times, Georgia, serif !important;
       width: 794px;
       min-height: 1123px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
+      box-sizing: border-box;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14), 0 2px 8px rgba(0, 0, 0, 0.08);
       transform-origin: top center;
       flex-shrink: 0;
       margin: 0 auto;
       transition: transform 0.15s ease-out;
     }
 
-    .preview-header {
-      border-bottom: 1.5px solid #000000 !important;
-      padding-bottom: 8px;
-      margin-bottom: 14px;
-      text-align: center;
-    }
-
-    .preview-sheet h1,
-    #live-preview-sheet h1,
-    .preview-sheet .preview-name,
-    #live-preview-sheet .preview-name {
-      margin: 0 0 6px 0 !important;
-      font-size: 1.7rem !important;
-      color: #000000 !important;
-      font-weight: 700 !important;
-      letter-spacing: 0.5px !important;
-      text-transform: uppercase !important;
-      text-align: center !important;
-      display: block !important;
-      font-family: 'Times New Roman', Times, Georgia, serif !important;
-    }
-
-    .preview-title {
-      display: none !important;
-    }
-
-    .preview-contact {
-      display: flex;
-      justify-content: center;
-      gap: 12px;
-      flex-wrap: wrap;
-      font-size: 0.85rem;
-      color: #000000 !important;
-      margin-top: 4px;
-    }
-
-    .preview-section {
-      margin-bottom: 14px;
-    }
-
-    .preview-sheet h3,
-    #live-preview-sheet h3,
-    .preview-sheet .preview-section-title,
-    #live-preview-sheet .preview-section-title {
-      font-size: 0.95rem !important;
-      border-bottom: 1.5px solid #000000 !important;
-      padding-bottom: 2px !important;
-      margin-top: 14px !important;
-      margin-bottom: 6px !important;
-      color: #000000 !important;
-      text-transform: uppercase !important;
-      font-weight: 700 !important;
-      letter-spacing: 0.5px !important;
-      display: block !important;
-      font-family: 'Times New Roman', Times, Georgia, serif !important;
-    }
-
-    .preview-row {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 4px;
-      font-size: 0.9rem;
-      color: #000000 !important;
-    }
-
-    .preview-date {
-      color: #334155 !important;
-      font-size: 0.82rem !important;
-      font-weight: 500 !important;
-    }
-
-    .preview-summary {
-      margin: 0 0 10px;
-      font-size: 0.85rem;
-      color: #111827 !important;
-      line-height: 1.45;
-    }
-
-    .preview-skills {
-      font-size: 0.85rem;
-      color: #111827 !important;
-      line-height: 1.45;
-    }
-
-    .preview-sheet p,
-    #live-preview-sheet p,
-    .preview-sheet span,
-    #live-preview-sheet span,
-    .preview-sheet div,
-    #live-preview-sheet div,
-    .preview-sheet strong,
-    #live-preview-sheet strong {
-      color: #000000 !important;
+    #live-preview-sheet *,
+    .preview-sheet * {
+      box-sizing: border-box;
     }
 
     @media (max-width: 768px) {
@@ -1305,7 +1206,7 @@ body.jxa-workspace .accordion-section {
   }
   .resume-studio #live-preview-sheet { flex-shrink: 0; max-width: none; position: relative; }
   .jxa-page-break-guide { position: absolute; left: 0; right: 0; height: 0; border-top: 2px dashed rgba(99, 91, 255, 0.6); pointer-events: none; z-index: 20; }
-  .jxa-page-break-guide span { position: absolute; right: 8px; top: -18px; font: 600 9.5px/1 ui-monospace, Menlo, monospace; letter-spacing: .04em; background: #635BFF; color: #fff; padding: 3px 7px; border-radius: 999px; box-shadow: 0 2px 6px rgba(99,91,255,.25); }
+  .jxa-page-break-guide span { position: absolute; right: 8px; top: -18px; font: 600 9.5px/1 ui-monospace, Menlo, monospace; letter-spacing: .04em; background: #635BFF !important; color: #FFFFFF !important; padding: 3px 8px; border-radius: 999px; white-space: nowrap; box-shadow: 0 2px 6px rgba(99,91,255,.25); }
   .resume-studio #resume-builder-app .sticky-preview { max-height: calc(100dvh - 92px); }
   .resume-studio #resume-builder-app .preview-col:has(#resume-readiness[open]) { overflow: visible; height: auto; }
   .resume-studio #resume-builder-app .sticky-preview:has(#resume-readiness[open]) { max-height: none; height: auto; }
@@ -1807,18 +1708,15 @@ body.jxa-workspace .accordion-section {
         <div class="preview-col" id="resume-preview">
           <div class="sticky-preview">
             <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 10px 8px; flex-shrink:0; border-bottom:1px solid var(--border-color); margin-bottom:6px; flex-wrap:wrap; gap:8px;">
-              <div style="display:flex; align-items:center; gap:10px;">
-                <span style="font-family:var(--mono);font-size:10px;font-weight:700;color:var(--primary);letter-spacing:.08em;text-transform:uppercase;">Live A4 Preview (<span id="preview-tpl-pill">F01</span>)</span>
-                <span id="preview-page-badge" style="font-family:var(--mono);font-size:10px;font-weight:600;padding:3px 8px;border-radius:999px;background:#EEF2F7;color:#334155;">A4 · --</span>
-                <div role="group" aria-label="Page fit mode" style="display:inline-flex;background:#F1F5F9;border:1px solid #E2E8F0;border-radius:999px;padding:2px;gap:2px;">
-                  <button type="button" class="jxa-pg-mode active" data-pg-mode="auto" style="border:0;background:#fff;color:#0A2540;font-size:10px;font-weight:600;padding:2px 8px;border-radius:999px;cursor:pointer;">Auto</button>
-                  <button type="button" class="jxa-pg-mode" data-pg-mode="1" style="border:0;background:transparent;color:#475569;font-size:10px;font-weight:600;padding:2px 8px;border-radius:999px;cursor:pointer;">1 Page</button>
-                  <button type="button" class="jxa-pg-mode" data-pg-mode="2" style="border:0;background:transparent;color:#475569;font-size:10px;font-weight:600;padding:2px 8px;border-radius:999px;cursor:pointer;">2 Pages</button>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span style="font-family:var(--mono);font-size:10px;font-weight:700;color:var(--primary);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;">Live A4 Preview (<span id="preview-tpl-pill">F01</span>)</span>
+                <span id="preview-page-badge" style="font-family:var(--mono);font-size:10px;font-weight:600;padding:3px 8px;border-radius:999px;background:#EEF2F7;color:#334155;white-space:nowrap;">A4 · --</span>
+                <div role="group" aria-label="Page fit mode" style="display:inline-flex;background:#F1F5F9;border:1px solid #E2E8F0;border-radius:999px;padding:2px;gap:2px;white-space:nowrap;">
+                  <button type="button" class="jxa-pg-mode active" data-pg-mode="auto" style="border:0;background:#fff;color:#0A2540;font-size:10px;font-weight:600;padding:3px 9px;border-radius:999px;cursor:pointer;white-space:nowrap;">Auto</button>
+                  <button type="button" class="jxa-pg-mode" data-pg-mode="1" style="border:0;background:transparent;color:#475569;font-size:10px;font-weight:600;padding:3px 9px;border-radius:999px;cursor:pointer;white-space:nowrap;">1 Page</button>
+                  <button type="button" class="jxa-pg-mode" data-pg-mode="2" style="border:0;background:transparent;color:#475569;font-size:10px;font-weight:600;padding:3px 9px;border-radius:999px;cursor:pointer;white-space:nowrap;">2 Pages</button>
                 </div>
-                <button type="button" data-rb-act="showIntake" style="background:#EDEBFF;border:1px solid #DCD7FE;color:#635BFF;font-family:var(--mono);font-size:10.5px;font-weight:600;padding:4px 10px;border-radius:999px;cursor:pointer;">
-                  Change template
-                </button>
-                <button type="button" class="resume-edit-shortcut" data-rb-act="editResume">Edit résumé</button>
+                <button type="button" class="resume-edit-shortcut" data-rb-act="editResume" style="white-space:nowrap;">Edit résumé</button>
               </div>
 
               <div style="display:flex; align-items:center; gap:8px;">
