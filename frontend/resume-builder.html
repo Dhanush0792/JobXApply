@@ -264,7 +264,15 @@
       border-color: var(--primary);
     }
     .fg textarea { resize: vertical; min-height: 52px; }
-    .fg select option { background: #0a0e17; }
+    select { color-scheme: light; }
+    select option,
+    select optgroup,
+    .fg select option,
+    .fg select optgroup {
+      background: #ffffff !important;
+      background-color: #ffffff !important;
+      color: #0a2540 !important;
+    }
 
     /* Accordion add/remove buttons */
     .acc-add-btn {
