@@ -23,7 +23,8 @@
     "scripting",
     "tabs",
     "sidePanel",
-    "contextMenus"
+    "contextMenus",
+    "alarms"
   ],
   "side_panel": {
     "default_path": "sidepanel.html"
