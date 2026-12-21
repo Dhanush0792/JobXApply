@@ -853,7 +853,7 @@
       if (!Engine) return;
       const draft = collectEditorDraft();
       const tplId = draft.templateId || "F01";
-      const norm = Engine.normalizeProfileToResume(draftUsesProfile ? activeUserProfile : {}, draft, {
+      const norm = Engine.normalizeProfileToResume({}, draft, {
         templateId: tplId,
         careerLevel: draft.careerLevel,
         targetRole: draft.targetRole
@@ -876,7 +876,7 @@
       }
       if (myRev !== previewRevisionCounter) return;
       const sheet = document.getElementById("live-preview-sheet");
-      if (sheet) sheet.innerHTML = Engine.renderResumeHtml(norm, tplId);
+      if (sheet && adaptive) renderPdfPreview(sheet, norm, tplObj, adaptive.layout, myRev);
       const pill = document.getElementById("preview-tpl-pill");
       if (pill) pill.textContent = tplId;
 
@@ -1240,6 +1240,76 @@
       return pdfLibrary;
     }
 
+    let previewRenderJob;
+    const resumeFontRequests = new Map();
+
+    async function writePreviewPdf(pass) {
+      const family = pass.isSerif ? "LiberationSerif" : "LiberationSans";
+      const fonts = await Promise.all(["Regular", "Bold"].map(async weight => {
+        const name = family + "-" + weight;
+        if (!resumeFontRequests.has(name)) {
+          resumeFontRequests.set(name, fetch(`assets/fonts/resume/${name}.ttf?v=2.1.5`).then(response => {
+            if (!response.ok) throw new Error("The embedded resume fonts are unavailable.");
+            return response.arrayBuffer();
+          }).catch(error => { resumeFontRequests.delete(name); throw error; }));
+        }
+        return [name, new Uint8Array(await resumeFontRequests.get(name))];
+      }));
+      return window.JobXApplyWriteResumePdf(pass, Object.fromEntries(fonts));
+    }
+
+    async function renderPdfPreview(sheet, model, template, layout, revision) {
+      const job = {};
+      previewRenderJob = job;
+      const isCurrent = () => previewRenderJob === job && revision === previewRevisionCounter;
+      let documentTask;
+      sheet.replaceChildren();
+      sheet.setAttribute("aria-busy", "true");
+      try {
+        const pass = window.JobXApplyResumeLayoutFlow.renderPass(model, template, layout);
+        const bytes = await writePreviewPdf(pass);
+        const pdf = await loadResumePdfLibrary();
+        if (!isCurrent()) return;
+        pdf.GlobalWorkerOptions.workerSrc = new URL("assets/vendor/pdfjs-3.11.174/pdf.worker.min.js", location.href).href;
+        documentTask = pdf.getDocument({ data: bytes, isEvalSupported: false });
+        const documentPdf = await documentTask.promise;
+        const pages = document.createDocumentFragment();
+        for (let number = 1; number <= documentPdf.numPages && isCurrent(); number++) {
+          const page = await documentPdf.getPage(number);
+          const viewport = page.getViewport({ scale: 4 / 3 });
+          const canvas = document.createElement("canvas");
+          const resolution = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.ceil(viewport.width * resolution);
+          canvas.height = Math.ceil(viewport.height * resolution);
+          canvas.style.width = viewport.width + "px";
+          canvas.style.height = viewport.height + "px";
+          canvas.setAttribute("role", "img");
+          canvas.setAttribute("aria-label", `Resume page ${number} of ${documentPdf.numPages}`);
+          await page.render({
+            canvasContext: canvas.getContext("2d"),
+            viewport,
+            transform: [resolution, 0, 0, resolution, 0, 0]
+          }).promise;
+          pages.appendChild(canvas);
+        }
+        if (!isCurrent()) return;
+        sheet.style.width = pass.PAGE_W * 4 / 3 + "px";
+        sheet.replaceChildren(pages);
+        fitPreview();
+      } catch (error) {
+        if (!isCurrent()) return;
+        const notice = document.createElement("p");
+        notice.setAttribute("role", "status");
+        notice.textContent = error.code === "UNSUPPORTED_PDF_CHARACTERS"
+          ? error.message
+          : "PDF preview unavailable. Try refreshing the preview before exporting.";
+        sheet.replaceChildren(notice);
+      } finally {
+        if (documentTask) await documentTask.destroy().catch(() => {});
+        if (isCurrent()) sheet.removeAttribute("aria-busy");
+      }
+    }
+
     async function validateResumeExport(blob, model, revision) {
       const send = (validation, error) => document.dispatchEvent(new CustomEvent("jxa:resume-pdf", {
         detail: { revision, validation, error }
@@ -1292,6 +1362,11 @@
         const revision = previewRevisionCounter;
         const model = currentNormalized;
         const draft = collectEditorDraft();
+        const template = Engine.routeTemplate({ explicitTemplateId: model.templateId });
+        const { layout } = Engine.computeAdaptiveLayout(model, template);
+        const expectedPdf = await writePreviewPdf(
+          window.JobXApplyResumeLayoutFlow.renderPass(model, template, layout)
+        );
         delete draft.customLatexSource;
         const apiBase = window.CareerBridgeSync?.SYNC_API || (typeof SYNC_API !== "undefined" ? SYNC_API : "/api");
         let token = (typeof getEffectiveAuthToken === "function" ? getEffectiveAuthToken() : null) || localStorage.getItem("jxa_token") || "";
@@ -1306,9 +1381,9 @@
             ...(token ? { "Authorization": `Bearer ${token}` } : {})
           },
           body: JSON.stringify({
-            templateId: draft.templateId,
+            templateId: model.templateId,
             format: "pdf",
-            useProfile: draft.useProfile,
+            useProfile: false,
             draft,
             targetRole: draft.targetRole,
             careerLevel: draft.careerLevel
@@ -1325,6 +1400,10 @@
           throw new Error(errJson.error || `PDF export failed (${res.status})`);
         }
         const blob = await res.blob();
+        const receivedPdf = new Uint8Array(await blob.arrayBuffer());
+        if (expectedPdf.length !== receivedPdf.length || expectedPdf.some((byte, index) => byte !== receivedPdf[index])) {
+          throw new Error("The export service returned a PDF that differs from this preview. Your draft is intact.");
+        }
         const disp = res.headers.get("Content-Disposition") || "";
         const m = disp.match(/filename="([^"]+)"/);
         const filename = m ? m[1] : "Resume.pdf";

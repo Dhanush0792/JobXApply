@@ -166,11 +166,12 @@ function normalizeReferrerDomain(rawReferrer) {
 }
 
 function classifyObservedAttribution(input = {}) {
-  const utmSource = sanitizeUtmValue(input.utmSource ?? input.utm_source, 64);
-  const utmMedium = sanitizeUtmValue(input.utmMedium ?? input.utm_medium, 64);
-  const utmCampaign = sanitizeUtmValue(input.utmCampaign ?? input.utm_campaign, 100);
-  const utmContent = sanitizeUtmValue(input.utmContent ?? input.utm_content, 100);
-  const referrerDomain = normalizeReferrerDomain(input.referrerDomain ?? input.referrer_domain ?? input.referrer);
+  const src = input && typeof input === "object" ? input : {};
+  const utmSource = sanitizeUtmValue(src.utmSource ?? src.utm_source, 64);
+  const utmMedium = sanitizeUtmValue(src.utmMedium ?? src.utm_medium, 64);
+  const utmCampaign = sanitizeUtmValue(src.utmCampaign ?? src.utm_campaign, 100);
+  const utmContent = sanitizeUtmValue(src.utmContent ?? src.utm_content, 100);
+  const referrerDomain = normalizeReferrerDomain(src.referrerDomain ?? src.referrer_domain ?? src.referrer);
 
   let observedSource = null;
 
@@ -192,6 +193,13 @@ function classifyObservedAttribution(input = {}) {
     }
     if (!observedSource) {
       observedSource = "blog";
+    }
+  }
+
+  if (!observedSource && utmMedium) {
+    const med = utmMedium.toLowerCase().replace(/[\s-]+/g, "_");
+    if (med === "cpc" || med === "ppc" || med === "paid_search" || med === "paid" || med === "paid_social") {
+      observedSource = "other";
     }
   }
 

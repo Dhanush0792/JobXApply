@@ -109,8 +109,20 @@
         JobXApply (MissionHouse) &bull; https://jobxapply.netlify.app<br>
         Support: missionhousehq@gmail.com (Mon&ndash;Sat, 10 AM&ndash;6 PM IST)
       </div>
-      </div><script>window.onload=function(){window.print();}</script></body></html>`);
+      </div></body></html>`);
     w.document.close();
+    let printed = false;
+    const triggerPrint = () => {
+      if (printed) return;
+      printed = true;
+      try { w.focus(); w.print(); } catch (_) {}
+    };
+    try {
+      w.addEventListener("load", triggerPrint, { once: true });
+      if (w.document && w.document.readyState === "complete") {
+        setTimeout(triggerPrint, 50);
+      }
+    } catch (_) {}
   }
 
   function show(receipt, options = {}) {

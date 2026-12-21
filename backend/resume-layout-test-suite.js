@@ -93,4 +93,23 @@ assert.equal(manualLayout.bodySizePt, 9.5);
 assert.equal(manualLayout.verticalMarginIn, 0.7);
 assert(engine.renderResumeLatex(manual).includes("letterpaper"));
 assert(!engine.renderResumeLatex(manual).includes("\\section*{Certifications}"));
+
+// A short tail must fit when the complete document can use compact spacing.
+const tail = engine.normalizeProfileToResume({}, {
+  fullName: "Amélie Núñez Sørensen",
+  email: "fixture@example.test",
+  summary: "Prepared project documentation and validated sample workflow records. ".repeat(17),
+  languages: "English, Français",
+  additionalInformation: ["Open to relocation."],
+  experience: Array.from({ length: 12 }, (_, index) => ({
+    role: "Project Analyst", organization: "Example Organisation " + (index + 1),
+    startDate: "2020", endDate: "2024",
+    bullets: ["Prepared electronic workflow reports for project delivery.", "Reviewed metrics with leads and resolved documented issues."]
+  }))
+}, { templateId: "J02" });
+const tailTemplate = engine.TEMPLATE_REGISTRY.J02;
+assert.equal(engine.computeAdaptiveLayout(tail, tailTemplate).estimatedPages, 1);
+assert.equal(engine.computeAdaptiveLayout({
+  ...tail, manualPageBreaks: { languages: true }
+}, tailTemplate).estimatedPages, 2, "Respect explicit page breaks");
 console.log(`PASS ${checks.length} layout and cross-renderer fixtures in ${Math.round(performance.now() - t)} ms.`);

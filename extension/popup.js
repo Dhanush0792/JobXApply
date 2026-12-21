@@ -1,7 +1,11 @@
+import { profileStorageLock } from "./profile-sync-storage.js";
+import { waitForAccountWorkspace } from "./account-workspace.js";
 import { WEBSITE, autofillPage, fillOutcome, getActiveTab, hasProfile, inspectPage, pageStatus, portalLabel } from "./workspace-page.js";
 
+await waitForAccountWorkspace();
+
 const byId = id => document.getElementById(id);
-const profileKeys = ["jobxapplyProfile", "jobxapplyProfiles", "jobxapplyActiveProfileId", "jobxapplyEmail", "jobxapplyPasscode", "jobxapplyToken"];
+const profileKeys = ["jobxapplyProfile", "jobxapplyProfiles", "jobxapplyActiveProfileId", "jobxapplyEmail", "jobxapplyPasscode", "jobxapplyToken", "jobxapplyAccessExpiresAt"];
 let profile = {};
 let page;
 let filling = false;
@@ -30,7 +34,8 @@ async function refreshPage() {
   updateFillButton();
 }
 
-function isExpiredSession(token) {
+function isExpiredSession(token, expiresAt) {
+  if (token?.startsWith("jxa_at_")) return !(expiresAt > Date.now());
   if (!token) return false;
   try {
     const base64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
@@ -42,15 +47,15 @@ function isExpiredSession(token) {
 }
 
 async function renderProfile() {
-  const initial = await chrome.storage.local.get("jobxapplyToken");
-  if (isExpiredSession(initial.jobxapplyToken)) {
-    await chrome.runtime.sendMessage({ type: "jobxapply:renewGoogleSession" }).catch(() => null);
+  const initial = await chrome.storage.local.get(["jobxapplyToken", "jobxapplyAccessExpiresAt"]);
+  if (isExpiredSession(initial.jobxapplyToken, initial.jobxapplyAccessExpiresAt)) {
+    await chrome.runtime.sendMessage({ type: "jobxapply:renewDeviceSession" }).catch(() => null);
   }
   const local = await chrome.storage.local.get(profileKeys);
   const profiles = local.jobxapplyProfiles || {};
   const active = local.jobxapplyActiveProfileId || Object.keys(profiles)[0] || "default";
   profile = profiles[active] || local.jobxapplyProfile || {};
-  const expired = isExpiredSession(local.jobxapplyToken);
+  const expired = isExpiredSession(local.jobxapplyToken, local.jobxapplyAccessExpiresAt);
   const signedIn = Boolean(local.jobxapplyToken && !expired);
   const connected = Boolean(signedIn || hasProfile(profile) ||
     Object.values(profiles).some(hasProfile));
@@ -89,7 +94,7 @@ async function renderProfile() {
 
 async function loginWithCode() {
   const input = byId("loginPasscodeInput");
-  const code = input.value.trim().toUpperCase();
+  const code = input.value.replace(/[\s-]+/g, "").toUpperCase();
   if (!/^[0-9A-F]{24}$/.test(code)) {
     return setStatus("loginStatus", "Paste the code from Extension Setup.", "warn");
   }
@@ -98,22 +103,10 @@ async function loginWithCode() {
   button.disabled = true;
   setStatus("loginStatus", "Connecting…");
   try {
-    const response = await fetch("https://jobxapply-backend.onrender.com/api/extension/pairing/redeem", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code }),
-      signal: AbortSignal.timeout(15000)
-    });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "Pairing failed. Generate a new code.");
-    const local = await chrome.storage.local.get(profileKeys);
-    if (local.jobxapplyEmail && local.jobxapplyEmail.toLowerCase() !== result.email.toLowerCase()) {
-      throw new Error("This browser has a saved profile for another account. Use a separate browser profile to connect that account.");
-    }
-    await chrome.storage.local.set({ jobxapplyToken: result.token, jobxapplyEmail: result.email, jobxapplyAccountId: result.accountId || null });
+    const result = await chrome.runtime.sendMessage({ type: "jobxapply:pairDevice", code });
+    if (!result?.ok) throw new Error(result?.error || "Pairing failed. Generate a new code.");
     input.value = "";
-    await renderProfile();
-    setStatus("status", "Account connected.", "success");
+    setStatus("loginStatus", "Account connected. Reopen JobXApply to use this account.", "success");
   } finally {
     button.disabled = false;
   }
@@ -173,7 +166,18 @@ function action(id, handler, status = "status") {
 
 action("apply", fill);
 action("openWorkspaceBtn", openWorkspace);
-action("loginGoogleBtn", () => chrome.tabs.create({ url: `${WEBSITE}/auth.html?source=extension` }), "loginStatus");
+action("loginGoogleBtn", async () => {
+  const button = byId("loginGoogleBtn");
+  if (button.disabled) return;
+  button.disabled = true;
+  setStatus("loginStatus", "Opening Google account chooser…");
+  try {
+    const result = await chrome.runtime.sendMessage({ type: "jobxapply:startGoogleSignIn" });
+    if (!result?.ok) throw new Error(result?.error || "Could not open Google sign-in.");
+  } finally {
+    button.disabled = false;
+  }
+}, "loginStatus");
 action("syncActiveWebBtn", () => chrome.tabs.create({ url: `${WEBSITE}/extension-setup.html` }), "loginStatus");
 action("loginPasscodeBtn", loginWithCode, "loginStatus");
 byId("loginPasscodeInput").addEventListener("keydown", event => {
@@ -187,12 +191,19 @@ action("syncWebTabBtn", async () => {
 });
 action("disconnectBtn", async () => {
   if (!confirm("Disconnect this browser from cloud sync? Your local profile will stay on this device.")) return;
-  await chrome.storage.local.remove(["jobxapplyToken", "jobxapplyEntitlement"]);
+  const result = await chrome.runtime.sendMessage({ type: "jobxapply:disconnectDevice" });
+  if (!result?.ok) throw new Error(result?.error || "Could not disconnect this device.");
   await renderProfile();
   setStatus("loginStatus", "Extension disconnected.");
 });
 byId("personaSelect").addEventListener("change", async event => {
-  await chrome.storage.local.set({ jobxapplyActiveProfileId: event.target.value });
+  const persona = event.target.value;
+  await profileStorageLock(async () => {
+    const { jobxapplyProfiles } = await chrome.storage.local.get("jobxapplyProfiles");
+    if (jobxapplyProfiles?.[persona]) {
+      await chrome.storage.local.set({ jobxapplyActiveProfileId: persona, jobxapplyProfile: jobxapplyProfiles[persona] });
+    }
+  });
   await renderProfile();
 });
 chrome.runtime.onMessage.addListener(message => {

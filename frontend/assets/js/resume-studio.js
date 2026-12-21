@@ -10,29 +10,42 @@
 
   // Sanitize pasted or edited HTML in Visual Mode (no scripts, no event handlers, no unsafe URLs)
   function sanitizeVisualHtml(html) {
-    const tmp = document.createElement("div");
-    tmp.innerHTML = String(html || "");
+    const raw = String(html || "");
+    if (typeof root !== "undefined" && root.DOMPurify && typeof root.DOMPurify.sanitize === "function") {
+      return root.DOMPurify.sanitize(raw, {
+        ALLOWED_TAGS: ["div", "p", "br", "strong", "b", "em", "i", "u", "ul", "ol", "li", "h1", "h2", "h3", "a", "span", "section", "header"],
+        ALLOWED_ATTR: ["href", "rel", "target", "data-sec", "data-field", "data-custom-id", "class"]
+      });
+    }
+    const doc = new DOMParser().parseFromString(raw, "text/html");
+    const body = doc.body;
+    if (!body) return "";
     const allowedTags = new Set(["DIV", "P", "BR", "STRONG", "B", "EM", "I", "U", "UL", "OL", "LI", "H1", "H2", "H3", "A", "SPAN", "SECTION", "HEADER"]);
+    const forbiddenContainers = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "IFRAME", "OBJECT", "EMBED", "SVG", "MATH", "TEMPLATE", "TEXTAREA", "TITLE"]);
     const walk = (node) => {
       const children = Array.from(node.childNodes);
       for (const ch of children) {
         if (ch.nodeType === 1) {
+          if (forbiddenContainers.has(String(ch.tagName || "").toUpperCase())) {
+            node.removeChild(ch);
+            continue;
+          }
           if (!allowedTags.has(ch.tagName)) {
-            const txt = document.createTextNode(ch.textContent || "");
+            const txt = doc.createTextNode(ch.textContent || "");
             node.replaceChild(txt, ch);
             continue;
           }
           for (const attr of Array.from(ch.attributes)) {
             const name = attr.name.toLowerCase();
             if (ch.tagName === "A" && name === "href") {
-              const val = attr.value.trim();
+              const val = attr.value.replace(/[\x00-\x20\u007f]+/g, "").trim();
               if (!/^(https?:\/\/|mailto:)/i.test(val)) {
                 ch.removeAttribute(attr.name);
               } else {
                 ch.setAttribute("rel", "noopener noreferrer");
                 ch.setAttribute("target", "_blank");
               }
-            } else if (name === "data-sec" || name === "data-field" || name === "class") {
+            } else if (name === "data-sec" || name === "data-field" || name === "data-custom-id" || name === "class") {
               // preserve safe structural markers
             } else {
               ch.removeAttribute(attr.name);
@@ -42,8 +55,8 @@
         }
       }
     };
-    walk(tmp);
-    return tmp.innerHTML;
+    walk(body);
+    return body.innerHTML;
   }
 
   // Parse Visual Mode DOM back into structured overrides cleanly

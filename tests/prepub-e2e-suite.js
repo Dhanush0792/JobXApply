@@ -144,7 +144,7 @@ function startBackendServer(port) {
       ADMIN_EMAILS: 'admin@jobxapply.app',
       ENFORCE_LEGAL_ACCEPTANCE: 'true',
       ALLOWED_ORIGINS: 'https://jobxapply.netlify.app,http://localhost:3000',
-      ALLOWED_EXTENSION_IDS: 'verified_jobxapply_extension_id'
+      ALLOWED_EXTENSION_IDS: 'abcdefghijklmnopabcdefghijklmnop'
     };
 
     serverProcess = spawn('node', ['sync-server.js'], {
@@ -1373,10 +1373,22 @@ async function runTestSuite() {
     passcodeHash: s1PasscodeHash
   });
 
-  // Step 4: Extension verifies origin and retrieves profile using passcode hash
-  const s1ExtLogin = await apiRequest({
+  // Step 4: Deprecated static passcodeHash Bearer auth is rejected (401); extension verifies session & reads profile via valid JWT
+  const s1LegacyPasscodeLogin = await apiRequest({
     path: '/api/profile',
     headers: { 'Authorization': `Bearer ${s1PasscodeHash}` }
+  });
+  const s1ExtVerify = await apiRequest({
+    path: '/api/extension/session/verify',
+    method: 'POST',
+    headers: {
+      ...s1AuthHeaders,
+      'Origin': 'chrome-extension://abcdefghijklmnopabcdefghijklmnop'
+    }
+  });
+  const s1ExtProfileRead = await apiRequest({
+    path: '/api/profile',
+    headers: s1AuthHeaders
   });
 
   // Step 5: Clean up candidate profile with explicit confirm
@@ -1386,8 +1398,18 @@ async function runTestSuite() {
     headers: s1AuthHeaders
   }, { confirm: 'DELETE' });
 
-  assert(s1Reg.statusCode === 410 && s1Legal.statusCode === 200 && s1ProfileSync.statusCode === 200 && s1ExtLogin.statusCode === 200 && s1Cleanup.statusCode === 200,
-    'T4-SCENARIO-1', 'Scenario 1 Complete: Google OAuth onboarding, legal consent, zero-knowledge passcode hash pairing, and cleanup succeeded');
+  assert(
+    s1Reg.statusCode === 410 &&
+    s1Legal.statusCode === 200 &&
+    s1ProfileSync.statusCode === 200 &&
+    s1LegacyPasscodeLogin.statusCode === 401 &&
+    s1ExtVerify.statusCode === 200 &&
+    Boolean(s1ExtVerify.json?.accountId) &&
+    s1ExtProfileRead.statusCode === 200 &&
+    s1ExtProfileRead.json?.profile?.fullName === 'Sarah Connor' &&
+    s1Cleanup.statusCode === 200,
+    'T4-SCENARIO-1', 'Scenario 1 Complete: Google OAuth onboarding, legal consent, passcodeHash Bearer rejection (401), extension session verification, and cleanup succeeded',
+    `reg=${s1Reg.statusCode}, legal=${s1Legal.statusCode}, sync=${s1ProfileSync.statusCode}, legacy=${s1LegacyPasscodeLogin.statusCode}, verify=${s1ExtVerify.statusCode}, read=${s1ExtProfileRead.statusCode}, cleanup=${s1Cleanup.statusCode}`);
 
   // ── Scenario 2: Job Description Extraction, ATS Scoring Parity & LaTeX Resume Gen
   currentFeatureKey = 'SCENARIO-2';

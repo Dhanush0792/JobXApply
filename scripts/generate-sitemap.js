@@ -29,6 +29,7 @@ const PUBLIC_ROUTES = [
   { path: '/tools.html', changefreq: 'weekly', priority: '0.85' },
   { path: '/portals.html', changefreq: 'weekly', priority: '0.85' },
   { path: '/gov-resizer.html', changefreq: 'weekly', priority: '0.85' },
+  { path: '/autofill-lab-info.html', changefreq: 'weekly', priority: '0.75' },
   { path: '/gov-ssc-cgl.html', changefreq: 'weekly', priority: '0.80' },
   { path: '/gov-ibps-po.html', changefreq: 'weekly', priority: '0.80' },
   { path: '/roadmap-software-engineer.html', changefreq: 'weekly', priority: '0.80' },
@@ -53,7 +54,12 @@ function generateSitemapXml() {
 
   for (const route of PUBLIC_ROUTES) {
     xml += `  <url>\n`;
+    const rel = route.path === '/' ? 'index.html' : route.path.replace(/^\//, '');
+    const filePath = path.join(__dirname, '..', 'frontend', rel);
+    let lastmod = new Date().toISOString().slice(0, 10);
+    try { lastmod = fs.statSync(filePath).mtime.toISOString().slice(0, 10); } catch (_) {}
     xml += `    <loc>${DOMAIN}${route.path}</loc>\n`;
+    xml += `    <lastmod>${lastmod}</lastmod>\n`;
     xml += `    <changefreq>${route.changefreq}</changefreq>\n`;
     xml += `    <priority>${route.priority}</priority>\n`;
     if (route.image) {

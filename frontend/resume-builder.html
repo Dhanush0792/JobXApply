@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="icon" type="image/png" href="assets/app-logo.png?v=8">
-  <link rel="apple-touch-icon" href="assets/app-logo.png?v=8">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
   <title>Free ATS Resume Builder & Live PDF Generator (2026) - JobXApply</title>
   <meta name="description" content="Build an ATS-optimized resume with real-time live A4 preview. Formatted specifically to pass applicant tracking systems (Workday, Taleo, Greenhouse, Lever). Free PDF download.">
   <meta name="keywords" content="ATS resume builder, free resume builder, ATS friendly resume template, live resume builder, resume maker online, download ATS resume PDF, JobXApply resume">
@@ -263,7 +264,11 @@
       border-color: var(--primary);
     }
     .fg textarea { resize: vertical; min-height: 52px; }
-    .fg select option { background: #0a0e17; }
+    .fg select option,
+    .fg select optgroup {
+      background-color: #fff;
+      color: #0a2540;
+    }
 
     /* Accordion add/remove buttons */
     .acc-add-btn {
@@ -1294,7 +1299,8 @@ body.jxa-workspace .accordion-section {
     padding: 16px;
     scrollbar-gutter: stable;
   }
-  .resume-studio #live-preview-sheet { flex-shrink: 0; max-width: none; }
+  .resume-studio #live-preview-sheet { flex-shrink: 0; max-width: none; background: transparent !important; box-shadow: none; }
+  #live-preview-sheet canvas { display: block; margin-bottom: 16px; background: #fff; box-shadow: 0 4px 14px #0002; }
   .resume-studio #resume-builder-app .sticky-preview { max-height: calc(100dvh - 92px); }
   .resume-studio #resume-builder-app .preview-col:has(#resume-readiness[open]) { overflow: visible; height: auto; }
   .resume-studio #resume-builder-app .sticky-preview:has(#resume-readiness[open]) { max-height: none; height: auto; }
@@ -1838,7 +1844,7 @@ body.jxa-workspace .accordion-section {
               </details>
             </div>
             <div class="preview-container" tabindex="0" role="region" aria-label="Scrollable resume preview">
-              <div id="live-preview-sheet" class="preview-sheet" style="padding:0;background:#ffffff;width:210mm;min-height:297mm;">
+              <div id="live-preview-sheet" class="preview-sheet" style="padding:0;background:#ffffff;width:210mm;min-height:0;">
                 <!-- Live Preview rendered here -->
               </div>
             </div>
@@ -1850,8 +1856,10 @@ body.jxa-workspace .accordion-section {
 
 
   <script src="shared-shell.js?v=sync13"></script>
-  <script src="assets/js/resume-layout-flow.js?v=4"></script>
-  <script src="assets/js/resume-engine.js?v=9"></script>
+  <script src="assets/js/resume-pdf-fonts.js?v=1"></script>
+  <script src="assets/js/resume-layout-flow.js?v=6"></script>
+  <script src="assets/js/resume-engine.js?v=10"></script>
+  <script src="assets/js/resume-pdf-document.js?v=2"></script>
   <script src="assets/js/resume-studio.js?v=1"></script>
   <script src="assets/js/parsing/skill-taxonomy.js"></script>
   <script src="assets/js/resume-roles.js"></script>
@@ -1860,6 +1868,6 @@ body.jxa-workspace .accordion-section {
   <script src="assets/js/resume-intelligence.js?v=5"></script>
   <script src="assets/js/resume-improvements.js?v=1"></script>
   <script src="assets/js/resume-intelligence-ui.js?v=6" defer></script>
-  <script src="assets/js/pages/resume-builder-3.js?v=2"></script>
+  <script src="assets/js/pages/resume-builder-3.js?v=4"></script>
 </body>
 </html>

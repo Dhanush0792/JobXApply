@@ -226,22 +226,89 @@ function guessCertificateIssuer(certName) {
 // ── In-Section Document Uploads Handling ─────────────────────────────────────
 let uploadedDocs = {};
 
-function handleDocUpload(file, docKey, statusElId) {
+const DOC_UPLOAD_RULES = Object.freeze({
+  profilePhoto_doc: { exts: ['png', 'jpg', 'jpeg'], mimes: ['image/png', 'image/jpeg'], maxBytes: 1572864, errorMsg: 'Choose a valid JPEG or PNG photo up to 1.5 MB.' },
+  diploma_doc:      { exts: ['pdf', 'png', 'jpg', 'jpeg'], mimes: ['application/pdf', 'image/png', 'image/jpeg'], maxBytes: 10 * 1024 * 1024, errorMsg: 'Choose a valid PDF, PNG, or JPEG of 10 MB or less.' },
+  edu10_doc:        { exts: ['pdf', 'png', 'jpg', 'jpeg'], mimes: ['application/pdf', 'image/png', 'image/jpeg'], maxBytes: 10 * 1024 * 1024, errorMsg: 'Choose a valid PDF, PNG, or JPEG of 10 MB or less.' },
+  edu12_doc:        { exts: ['pdf', 'png', 'jpg', 'jpeg'], mimes: ['application/pdf', 'image/png', 'image/jpeg'], maxBytes: 10 * 1024 * 1024, errorMsg: 'Choose a valid PDF, PNG, or JPEG of 10 MB or less.' },
+  eduGrad_doc:      { exts: ['pdf', 'png', 'jpg', 'jpeg'], mimes: ['application/pdf', 'image/png', 'image/jpeg'], maxBytes: 10 * 1024 * 1024, errorMsg: 'Choose a valid PDF, PNG, or JPEG of 10 MB or less.' },
+  eduPG_doc:        { exts: ['pdf', 'png', 'jpg', 'jpeg'], mimes: ['application/pdf', 'image/png', 'image/jpeg'], maxBytes: 10 * 1024 * 1024, errorMsg: 'Choose a valid PDF, PNG, or JPEG of 10 MB or less.' },
+  eduPhD_doc:       { exts: ['pdf', 'png', 'jpg', 'jpeg'], mimes: ['application/pdf', 'image/png', 'image/jpeg'], maxBytes: 10 * 1024 * 1024, errorMsg: 'Choose a valid PDF, PNG, or JPEG of 10 MB or less.' },
+  collegeId_doc:    { exts: ['pdf', 'png', 'jpg', 'jpeg'], mimes: ['application/pdf', 'image/png', 'image/jpeg'], maxBytes: 10 * 1024 * 1024, errorMsg: 'Choose a valid PDF, PNG, or JPEG of 10 MB or less.' },
+  govtId_doc:       { exts: ['pdf', 'png', 'jpg', 'jpeg'], mimes: ['application/pdf', 'image/png', 'image/jpeg'], maxBytes: 10 * 1024 * 1024, errorMsg: 'Choose a valid PDF, PNG, or JPEG of 10 MB or less.' },
+  masterResume_doc: { exts: ['pdf', 'docx'], mimes: ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'], maxBytes: 10 * 1024 * 1024, errorMsg: 'Choose a valid PDF or DOCX of 10 MB or less.' }
+});
+
+function verifyDocMagicBytes(fileName, ext, arrayBuffer, maxBytes) {
+  if (!arrayBuffer || arrayBuffer.byteLength === 0) {
+    return { ok: false, error: 'The uploaded file is empty.' };
+  }
+  if (arrayBuffer.byteLength > maxBytes) {
+    return { ok: false, error: 'File exceeds the maximum allowed size.' };
+  }
+  const bytes = new Uint8Array(arrayBuffer.slice(0, 16));
+  if (ext === 'png') {
+    const isPng = bytes.length >= 4 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47;
+    return isPng ? { ok: true, format: 'png' } : { ok: false, error: 'File does not have a valid PNG signature.' };
+  }
+  if (ext === 'jpg' || ext === 'jpeg') {
+    const isJpeg = bytes.length >= 3 && bytes[0] === 0xFF && bytes[1] === 0xD8 && bytes[2] === 0xFF;
+    return isJpeg ? { ok: true, format: 'jpeg' } : { ok: false, error: 'File does not have a valid JPEG signature.' };
+  }
+  if (ext === 'pdf' || ext === 'docx') {
+    if (typeof JXA_LayoutNormalizer !== 'undefined' && typeof JXA_LayoutNormalizer.validateUploadedFileBytes === 'function') {
+      return JXA_LayoutNormalizer.validateUploadedFileBytes(fileName, arrayBuffer);
+    }
+    if (ext === 'pdf') {
+      const isPdf = bytes.length >= 5 && bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 && bytes[4] === 0x2D;
+      return isPdf ? { ok: true, format: 'pdf' } : { ok: false, error: 'File does not have a valid PDF signature (%PDF-).' };
+    }
+    const isZip = bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4B && bytes[2] === 0x03 && bytes[3] === 0x04;
+    if (!isZip) {
+      return { ok: false, error: 'File does not have a valid DOCX ZIP signature.' };
+    }
+    const fullBytes = new Uint8Array(arrayBuffer);
+    const scanLen = Math.min(fullBytes.length, 262144);
+    let asciiProbe = '';
+    for (let i = 0; i < scanLen; i++) {
+      const c = fullBytes[i];
+      asciiProbe += (c >= 32 && c <= 126) ? String.fromCharCode(c) : ' ';
+    }
+    if (!asciiProbe.includes('word/document.xml') && !asciiProbe.includes('[Content_Types].xml')) {
+      return { ok: false, error: 'ZIP archive is missing required DOCX structure (word/document.xml).' };
+    }
+    return { ok: true, format: 'docx' };
+  }
+  return { ok: false, error: 'Unsupported file format.' };
+}
+
+async function handleDocUpload(file, docKey, statusElId) {
   if (!file) return;
-  if (docKey === "profilePhoto_doc" && (!["image/jpeg", "image/png"].includes(file.type) || !file.size || file.size > 1572864)) {
-    showToast("Choose a JPEG or PNG photo up to 1.5 MB.", "error");
+  if (!Object.prototype.hasOwnProperty.call(DOC_UPLOAD_RULES, docKey)) {
+    showToast('Unsupported document slot.', 'error');
+    return;
+  }
+  const rule = DOC_UPLOAD_RULES[docKey];
+  const extMatch = String(file.name || '').toLowerCase().match(/\.([a-z0-9]+)$/);
+  const ext = extMatch ? extMatch[1] : '';
+  if (!rule.exts.includes(ext) || !file.size || file.size > rule.maxBytes || (file.type && !rule.mimes.includes(file.type))) {
+    showToast(rule.errorMsg, 'error');
     return;
   }
   const uploadPersona = currentPersonaId;
   const statusEl = document.getElementById(statusElId);
-  if (docKey === 'diploma_doc' && (!/\.(pdf|png|jpe?g)$/i.test(file.name) || !file.size || file.size > 10 * 1024 * 1024)) {
-    showToast('Choose a nonempty PDF, PNG or JPEG of 10 MB or less.', 'error');
+  try {
+    const buffer = await file.arrayBuffer();
+    const check = verifyDocMagicBytes(file.name, ext, buffer, rule.maxBytes);
+    if (!check.ok) {
+      showToast(check.error || rule.errorMsg, 'error');
+      return;
+    }
+  } catch (_) {
+    showToast('Could not read uploaded file.', 'error');
     return;
   }
-  if (docKey === 'masterResume_doc' && (!/\.(pdf|docx)$/i.test(file.name) || !file.size || file.size > 10 * 1024 * 1024)) {
-    showToast('Choose a nonempty PDF or DOCX of 10 MB or less.', 'error');
-    return;
-  }
+  if (currentPersonaId !== uploadPersona) return;
   const reader = new FileReader();
   reader.onload = async (e) => {
     if (currentPersonaId !== uploadPersona) return;
@@ -976,7 +1043,13 @@ async function saveCloudProfile() {
 
   const passcodeInput = document.getElementById('f-passcode');
   if (passcodeInput && passcodeInput.value.trim()) {
-    localStorage.setItem('jxa_passcode', passcodeInput.value.trim());
+    const cleanPasscode = passcodeInput.value.trim();
+    if (typeof setSessionPasscode === 'function') {
+      setSessionPasscode(cleanPasscode);
+    } else {
+      try { localStorage.removeItem('jxa_passcode'); } catch (_) {}
+      try { sessionStorage.setItem('jxa_passcode', cleanPasscode); } catch (_) {}
+    }
   }
 
   allPersonas[currentPersonaId] = currentProfile;

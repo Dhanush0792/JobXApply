@@ -383,24 +383,46 @@ async function run() {
     // SEC-A19: F-04, F-27, F-31 — Production Fail-Closed DB, No dbError Leak, No Localhost CORS, No Mock Jobs
     const prodPort = 8793;
     const prodDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "jxa-prod-fault-"));
+    const prodEnv = {
+      PATH: process.env.PATH,
+      SYSTEMROOT: process.env.SYSTEMROOT,
+      ComSpec: process.env.ComSpec,
+      TEMP: process.env.TEMP,
+      TMP: process.env.TMP,
+      HOME: process.env.HOME,
+      USERPROFILE: process.env.USERPROFILE,
+      PORT: String(prodPort),
+      NODE_ENV: "production",
+      JOBXAPPLY_DATA_DIR: prodDataDir,
+      DATABASE_URL: "postgres://testuser@127.0.0.1:59999/nonexistent",
+      JWT_SECRET: process.env.JWT_SECRET,
+      SUPABASE_JWT_SECRET: "adv_sec_test_supabase_jwt_secret_1234567890",
+      ALLOWED_ORIGINS: "https://jobxapply.netlify.app",
+      ALLOWED_EXTENSION_IDS: "abcdefghijklmnopabcdefghijklmnop",
+      TRUST_PROXY: "true"
+    };
     const prodProc = spawn("node", ["backend/sync-server.js"], {
       cwd: path.resolve(__dirname, ".."),
-      env: {
-        ...process.env,
-        PORT: String(prodPort),
-        NODE_ENV: "production",
-        JOBXAPPLY_DATA_DIR: prodDataDir,
-        DATABASE_URL: "postgres://127.0.0.1:59999/nonexistent",
-        JWT_SECRET: process.env.JWT_SECRET,
-        ALLOWED_ORIGINS: "https://jobxapply.netlify.app",
-        ALLOWED_EXTENSION_IDS: "abcdefghijklmnopabcdefghijklmnop",
-        TRUST_PROXY: "true"
-      },
+      env: prodEnv,
       stdio: ["ignore", "pipe", "pipe"]
     });
-    await new Promise((resolve) => {
-      const t = setTimeout(resolve, 4000);
-      prodProc.stdout.on("data", d => { if (d.toString().includes("running on")) { clearTimeout(t); resolve(); } });
+    await new Promise((resolve, reject) => {
+      let settled = false;
+      const t = setTimeout(() => { if (!settled) { settled = true; resolve(); } }, 8000);
+      prodProc.stdout.on("data", d => {
+        if (!settled && d.toString().includes("running on")) {
+          settled = true;
+          clearTimeout(t);
+          resolve();
+        }
+      });
+      prodProc.on("exit", code => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(t);
+          reject(new Error(`Production fault-test server exited prematurely with code ${code}`));
+        }
+      });
     });
     const prodReq = (p, hdrs = {}) => new Promise((resolve, reject) => {
       const r = http.request({ hostname: "127.0.0.1", port: prodPort, path: p, method: "GET", headers: hdrs }, (res) => {

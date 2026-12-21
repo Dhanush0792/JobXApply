@@ -25,10 +25,21 @@ function jobPostingText(markup) {
     const code = /^#x/i.test(value) ? parseInt(value.slice(2), 16) : Number(value.slice(1));
     return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : token;
   });
-  return decode(decode(String(markup || "").slice(0, 200000))
-    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "")
-    .replace(/<\/?(?:p|div|li|h[1-6]|br|ul|ol)\b[^>]*>/gi, "\n")
-    .replace(/<[^>]*>/g, "")).trim().slice(0, 16000);
+  let text = String(markup || "").slice(0, 200000);
+  for (let i = 0; i < 3; i++) {
+    const decoded = decode(text);
+    if (decoded === text) break;
+    text = decoded;
+  }
+  for (let i = 0; i < 10; i++) {
+    const stripped = text
+      .replace(/<(script|style)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi, "")
+      .replace(/<\/?(?:p|div|li|h[1-6]|br|ul|ol)\b[^>]*>/gi, "\n")
+      .replace(/<(?:\/|\!|\?|[a-z])[^>]*>/gi, "");
+    if (stripped === text) break;
+    text = stripped;
+  }
+  return text.trim().slice(0, 16000);
 }
 
 export async function fetchGreenhousePosting(url) {

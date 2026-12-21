@@ -943,7 +943,7 @@ function computeAdaptiveLayout(normalized, tpl, layoutOverrides = null) {
 
   const moderate = professional ? [10.8, 10.5, 1.2222, 7, 2, 1.3] : [10.8, 12, 1.32, 10, 6, 2];
   const dense = professional ? [10.25, 10.5, 1.2, 7, 1, 0.8] : [10.25, 11.7, 1.25, 8, 4.5, 1];
-  const compact = [10, 11.5, 1.20, 7, 4, 0.5];
+  const compact = professional ? [10, 10.5, 1.16, 6, 1, 0.5] : [10, 11.5, 1.20, 7, 4, 0.5];
   const sparse = professional ? [11, 10.5, 1.28, 8, 3, 1.3] : [11.5, 13, 1.38, 12, 7, 2.5];
   const comfortable = [11, 12.2, 1.36, 11, 7, 2.5];
   let chosen = measure(densityMode === "compact" ? dense : densityMode === "comfortable" ? comfortable : moderate);

@@ -63,7 +63,20 @@ function renderPreviews() {
   });
 }
 
-function handleFiles(fileList) {
+function hasValidImageMagic(buf, expectedMime) {
+  if (!buf || buf.byteLength < 3) return false;
+  const b = new Uint8Array(buf);
+  const isPng = b.length >= 4 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47;
+  const isJpeg = b.length >= 3 && b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF;
+  const isWebp = b.length >= 12 && b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 &&
+                 b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50;
+  if (expectedMime === 'image/png') return isPng;
+  if (expectedMime === 'image/jpeg') return isJpeg;
+  if (expectedMime === 'image/webp') return isWebp;
+  return isPng || isJpeg || isWebp;
+}
+
+async function handleFiles(fileList) {
   const files = Array.from(fileList || []);
   for (const f of files) {
     if (attachedScreenshots.length >= MAX_FILES) {
@@ -76,18 +89,36 @@ function handleFiles(fileList) {
       statusEl.className = 'status-message warn';
       continue;
     }
-    if (f.size > MAX_BYTES) {
-      statusEl.textContent = `"${f.name}" exceeds the 1.5 MB limit.`;
+    if (!f.size || f.size > MAX_BYTES) {
+      statusEl.textContent = `"${f.name}" must be a non-empty image under 1.5 MB.`;
+      statusEl.className = 'status-message warn';
+      continue;
+    }
+    try {
+      const headerBuf = await f.slice(0, 16).arrayBuffer();
+      if (!hasValidImageMagic(headerBuf, f.type)) {
+        statusEl.textContent = `"${f.name}" failed image signature verification. Please upload a valid PNG, JPG, or WebP image.`;
+        statusEl.className = 'status-message warn';
+        continue;
+      }
+    } catch (_) {
+      statusEl.textContent = `Could not verify "${f.name}".`;
       statusEl.className = 'status-message warn';
       continue;
     }
     const reader = new FileReader();
     reader.onload = () => {
+      const dataUrl = String(reader.result || '');
+      if (!/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(dataUrl)) {
+        statusEl.textContent = `Unsupported image encoding in "${f.name}".`;
+        statusEl.className = 'status-message warn';
+        return;
+      }
       attachedScreenshots.push({
         name: f.name,
         mimeType: f.type,
         sizeBytes: f.size,
-        dataUrl: String(reader.result || '')
+        dataUrl
       });
       renderPreviews();
     };
@@ -157,7 +188,15 @@ document.getElementById('feedback-form').addEventListener('submit', async functi
     statusEl.textContent = `Feedback submitted! Ticket ID: ${data.id}. Our team will review it shortly.`;
     statusEl.className = 'status-message success';
   } catch (err) {
-    statusEl.innerHTML = `${err.message || 'Could not reach support server.'} You can also email us at <a href="mailto:missionhousehq@gmail.com" style="color:inherit;text-decoration:underline;">missionhousehq@gmail.com</a>.`;
+    const mailLink = document.createElement('a');
+    mailLink.href = 'mailto:missionhousehq@gmail.com';
+    mailLink.style.cssText = 'color:inherit;text-decoration:underline;';
+    mailLink.textContent = 'missionhousehq@gmail.com';
+    statusEl.replaceChildren(
+      document.createTextNode(`${err.message || 'Could not reach support server.'} You can also email us at `),
+      mailLink,
+      document.createTextNode('.')
+    );
     statusEl.className = 'status-message warn';
   } finally {
     btn.textContent = 'Submit Feedback';
@@ -191,7 +230,15 @@ async function requestPortal() {
     status.textContent = 'Portal request logged. We will review it for a future extension update.';
     status.className = 'status-message success';
   } catch (err) {
-    status.innerHTML = 'Unable to log request online. Please email the URL to <a href="mailto:missionhousehq@gmail.com" style="color:inherit;text-decoration:underline;">missionhousehq@gmail.com</a>.';
+    const mailLink = document.createElement('a');
+    mailLink.href = 'mailto:missionhousehq@gmail.com';
+    mailLink.style.cssText = 'color:inherit;text-decoration:underline;';
+    mailLink.textContent = 'missionhousehq@gmail.com';
+    status.replaceChildren(
+      document.createTextNode('Unable to log request online. Please email the URL to '),
+      mailLink,
+      document.createTextNode('.')
+    );
     status.className = 'status-message warn';
   }
 }
