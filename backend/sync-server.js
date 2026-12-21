@@ -294,11 +294,21 @@ function normalizeProfile(profile = {}) {
     normalized.noticePeriodDays = Number(normalized.noticePeriod) === 0 ? "Immediate" : `${normalized.noticePeriod} days`;
   }
 
-  // Preserve bounded additional custom properties on profile
+  // Preserve bounded additional custom properties on profile.
+  // P2-01 (DPDP Act 2023 data minimization): never store plaintext government IDs
+  // on the server. extension/content.js blocks autofill of these fields, so the
+  // extension does not require server-synced Aadhaar/PAN/passport/SSN values.
+  const DISALLOWED_GOV_ID_KEYS = new Set([
+    "aadhaar", "aadhar", "aadhaarnumber", "aadharnumber",
+    "pan", "pannumber", "pancard",
+    "passport", "passportnumber",
+    "ssn", "socialsecuritynumber"
+  ]);
   let extraCount = 0;
   for (const extraKey of Object.keys(profile)) {
     if (Object.hasOwn(normalized, extraKey)) continue;
     if (["__proto__", "prototype", "constructor", "encryptedBlob", "id", "profileName"].includes(extraKey)) continue;
+    if (DISALLOWED_GOV_ID_KEYS.has(extraKey.toLowerCase())) continue;
     if (!/^[A-Za-z0-9_.-]{1,80}$/.test(extraKey)) continue;
     if (extraCount >= 64) break;
     normalized[extraKey] = profile[extraKey];
