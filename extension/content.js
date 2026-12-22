@@ -284,6 +284,11 @@ function isJobPage() {
     return false;
   }
   
+  // On LinkedIn, only activate on /jobs pages (never feed, messaging, or company admin dashboards).
+  if (host === "linkedin.com" || host.endsWith(".linkedin.com")) {
+    return /^\/jobs(?:\/|$)/i.test(location.pathname);
+  }
+
   // Whitelisted Tier 1 & 2 portals
   if (globalThis.JXAPortalSupport?.detect(location.href) || KNOWN_PORTALS.some(p => host.includes(p))) {
     return true;
@@ -2312,14 +2317,16 @@ async function performAutofill(rawProfile, customPortalMap, requestedFields, _fi
 function injectFloatingQuickFill() {
   if (!checkContext()) return;
   if (!extensionEnabled) return;
+  if (!isJobPage()) {
+    document.getElementById("jxa-floating-fill-pill")?.remove();
+    return;
+  }
   if (document.getElementById("jxa-floating-fill-pill")) return;
   
   // Honor per-session user dismissal on this origin
   try {
     if (sessionStorage.getItem("jxa_dismiss_pill") === "true") return;
   } catch (e) {}
-
-  if (!isJobPage()) return;
 
   const candidateInputs = Array.from(document.querySelectorAll("input:not([type='hidden']):not([type='submit']):not([type='button']), textarea, select"));
   const visibleCandidateCount = candidateInputs.filter(el => {
