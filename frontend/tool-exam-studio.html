@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<title>Add Name &amp; Date on Photo + Clean Signature Background | JobXApply</title>
+<meta name="description" content="Free browser tool to add your name and date of photo (DOP) onto passport photos for Indian exams, plus remove paper shadows from scanned signatures. Zero uploads.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://jobxapply.netlify.app/tool-exam-studio.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="JobXApply">
+<meta property="og:url" content="https://jobxapply.netlify.app/tool-exam-studio.html">
+<meta property="og:title" content="Exam Photo Name/Date Maker &amp; Signature Clean-Up">
+<meta property="og:description" content="Add Name + DOP strip below passport photos and clean phone-captured signatures to pure white paper.">
+<meta property="og:image" content="https://jobxapply.netlify.app/assets/brand/jobxapply-social-v20261216.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Add Name &amp; Date on Photo + Signature Whitener">
+<meta name="twitter:description" content="100% browser-side exam preparation utility. Zero server uploads.">
+<meta name="twitter:image" content="https://jobxapply.netlify.app/assets/brand/jobxapply-social-v20261216.jpg">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Exam Photo Name & Date Maker and Signature Enhancer",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "Web Browser",
+  "url": "https://jobxapply.netlify.app/tool-exam-studio.html",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" }
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/tool-studio.css?v=1">
+<script src="claude-nav.js?v=2"></script>
+</head>
+<body>
+<header class="hd" id="pub-hd">
+  <div class="bar">
+    <a class="brand" href="/"><img src="assets/brand/logo-with-icon.svg?v=8" alt="JobXApply" width="114" height="28" style="height:28px;width:auto;display:block;"></a>
+    <nav class="lk" aria-label="Primary">
+      <a href="features.html">Features</a>
+      <a href="tools.html">Tools</a>
+      <a href="ats-checker.html">ATS Checker</a>
+      <a href="blog.html">Guides</a>
+      <a href="pricing.html">Pricing</a>
+    </nav>
+    <div class="cta"><a class="btn g" href="auth.html">Sign in</a><a class="btn" href="auth.html">Get started</a></div>
+  </div>
+</header>
+
+<section class="tool-hero">
+  <div class="rib" aria-hidden="true"></div>
+  <div class="c">
+    <a href="tools.html" class="back">&larr; All Free Tools</a>
+    <div class="pill-row">
+      <span class="pill">India Exam Utility</span>
+      <span class="pill ok">100% Local &bull; Free Forever</span>
+    </div>
+    <h1>Photo Name &amp; Date Stamp + Signature Clean-Up</h1>
+    <p class="dek">Two of the most searched exam-day fixes in one place: print your Name &amp; Date of Photo (DOP) cleanly below your passport photo, or turn a shadowed phone photo of your signature into pure white paper.</p>
+  </div>
+</section>
+
+<main class="ws">
+  <div class="panel">
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab="tab-nd">1. Add Name &amp; Date on Photo</button>
+      <button type="button" class="tab-btn" data-tab="tab-sig">2. Clean Signature Paper to White</button>
+    </div>
+
+    <!-- TAB 1 -->
+    <div class="tab-pane active" id="tab-nd">
+      <div class="dz" id="nd-dz">
+        <b>Drop your passport photo here</b>
+        <span>Always check your official exam notification to confirm whether DOP text is required.</span>
+        <input type="file" id="nd-fi" accept="image/png,image/jpeg,image/webp">
+      </div>
+      <div class="ctrl-grid">
+        <div class="field">
+          <label for="nd-name">Full Name (Printed Uppercase)</label>
+          <input type="text" id="nd-name" placeholder="e.g. RAHUL SHARMA">
+        </div>
+        <div class="field">
+          <label for="nd-date">Date of Photo (leave blank to omit)</label>
+          <input type="text" id="nd-date" placeholder="DD-MM-YYYY">
+        </div>
+        <div class="field">
+          <label for="nd-band">Label Strip Height (%)</label>
+          <input type="number" id="nd-band" value="20" min="14" max="30">
+        </div>
+        <div class="field">
+          <label for="nd-kb">Max KB Target</label>
+          <input type="number" id="nd-kb" value="50" min="10" max="500">
+        </div>
+      </div>
+      <div id="nd-stage" hidden>
+        <div class="stage-box" style="max-width:440px;margin:16px auto;">
+          <div class="stage-head"><span>Portal-Ready Preview</span><span id="nd-status" class="stage-status"></span></div>
+          <div class="checker"><canvas id="nd-canvas"></canvas></div>
+        </div>
+        <div class="action-bar" style="justify-content:center;">
+          <a id="nd-dl" class="btn ok" hidden>Download Name/Date Photo</a>
+          <a href="gov-resizer.html" class="btn g">Resize Exact Pixels &rarr;</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2 -->
+    <div class="tab-pane" id="tab-sig">
+      <div class="dz" id="sg-dz">
+        <b>Drop a phone photo of your signature</b>
+        <span>Removes yellow paper, shadow &amp; uneven lighting into a crisp pure-white scan.</span>
+        <input type="file" id="sg-fi" accept="image/png,image/jpeg,image/webp">
+      </div>
+      <div class="ctrl-grid">
+        <div class="field">
+          <label for="sg-thresh">Paper Whitening Threshold <span class="val" id="sg-thresh-val">145</span></label>
+          <input type="range" id="sg-thresh" min="70" max="220" value="145">
+        </div>
+        <div class="field">
+          <label for="sg-ink">Ink Color</label>
+          <select id="sg-ink">
+            <option value="black">Pure Black Ink</option>
+            <option value="blue">Royal Blue Ink</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="sg-kb">Max KB Target (SSC/IBPS = 20 KB)</label>
+          <input type="number" id="sg-kb" value="20" min="5" max="200">
+        </div>
+      </div>
+      <div id="sg-stage" hidden>
+        <div class="stage-box" style="max-width:600px;margin:16px auto;">
+          <div class="stage-head"><span>Cleaned Signature Preview</span><span id="sg-status" class="stage-status"></span></div>
+          <div class="checker"><canvas id="sg-canvas"></canvas></div>
+        </div>
+        <div class="action-bar" style="justify-content:center;">
+          <a id="sg-dl" class="btn ok" hidden>Download Clean Signature</a>
+          <a href="gov-resizer.html" class="btn g">Adjust Final Width/Height &rarr;</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="info-grid">
+    <a class="info-card" href="gov-ssc-cgl.html"><span class="ik">Checklist</span><span class="it">SSC CGL Upload Guide</span><span class="id">Exact specs for signature upload &amp; live photo capture rules.</span></a>
+    <a class="info-card" href="gov-ibps-po.html"><span class="ik">Checklist</span><span class="it">IBPS PO Upload Guide</span><span class="id">Photo, signature, left thumb, and declaration sizing checklist.</span></a>
+    <a class="info-card" href="tool-cgpa-converter.html"><span class="ik">Students</span><span class="it">CGPA &harr; Percentage Converter</span><span class="id">CBSE, VTU, Anna, GTU &amp; Mumbai University conversion + text cleaner.</span></a>
+  </div>
+</main>
+
+<script src="assets/js/pages/tool-exam-studio.js?v=1"></script>
+<script src="assets/js/analytics.js?v=bf0b19b9820d" defer></script>
+<footer id="pub-ft"><div class="c"><div class="fg">
+  <div><a class="brand" href="/" style="margin:0 0 12px"><img src="assets/brand/logo-with-icon.svg?v=8" alt="JobXApply" width="114" height="28" style="height:28px;width:auto;display:block;"></a><span style="color:var(--mut)">Application infrastructure for students and freshers in India.</span></div>
+  <div><b>Pages</b><a href="how-it-works.html">How it works</a><a href="ats-checker.html">ATS checker</a><a href="tracker-info.html">Tracker</a><a href="portals.html">Portals</a></div>
+  <div><b>Tools</b><a href="tools.html">All free tools</a><a href="gov-resizer.html">Photo resizer</a><a href="tool-doc-resizer.html">Document resizer</a><a href="tool-bg-remover.html">Background remover</a></div>
+  <div><b>Company</b><a href="contact.html">Contact</a><a href="privacy-terms.html">Privacy and terms</a></div>
+</div><div class="fl"><span>&copy; 2026 JobXApply</span><span>India (English)</span></div></div></footer>
+<script src="assets/js/public-footer.js?v=1"></script>
+<script src="assets/js/engagement-prompt.js?v=1" defer></script>
+</body>
+</html>

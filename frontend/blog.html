@@ -6,8 +6,8 @@
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-<title>Career Guides & Blog | JobXApply</title>
-<meta name="description" content="Practical career guides, ATS resume guidelines, job search workflows, and portal formatting checklists for modern job seekers.">
+<title>Career Guides &amp; Interactive Tools | JobXApply Blog</title>
+<meta name="description" content="Practical career guides with built-in interactive calculators and builders covering layoffs, career changes, UG/PG/Masters planning, ATS resumes, cover letters, AI hiring, and Indian government exams.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://jobxapply.netlify.app/blog.html">
 
@@ -15,8 +15,8 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="JobXApply">
 <meta property="og:url" content="https://jobxapply.netlify.app/blog.html">
-<meta property="og:title" content="Career Guides &amp; Job Search Blog - JobXApply">
-<meta property="og:description" content="Practical career guides, ATS resume guidelines, and job application workflows.">
+<meta property="og:title" content="Career Guides &amp; Interactive Tools - JobXApply">
+<meta property="og:description" content="Interactive career guides for students, freshers, career changers, laid-off pros, and government exam aspirants.">
 <meta property="og:image" content="https://jobxapply.netlify.app/assets/brand/jobxapply-social-v20261216.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
@@ -26,8 +26,8 @@
 <!-- Twitter -->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:url" content="https://jobxapply.netlify.app/blog.html">
-<meta name="twitter:title" content="Career Guides Blog - JobXApply">
-<meta name="twitter:description" content="Practical career guides, ATS resume guidelines, and job application workflows.">
+<meta name="twitter:title" content="Career Guides &amp; Tools - JobXApply">
+<meta name="twitter:description" content="Interactive career guides for students, freshers, career changers, laid-off pros, and government exam aspirants.">
 <meta name="twitter:image" content="https://jobxapply.netlify.app/assets/brand/jobxapply-social-v20261216.jpg">
 <meta name="twitter:image:alt" content="JobXApply. Apply without repeating yourself.">
 
@@ -46,8 +46,6 @@ button{font:inherit;color:inherit}
 .hd{position:sticky;top:0;z-index:50;height:76px;background:rgba(255,255,255,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--hair)}
 .bar{max-width:1200px;margin:0 auto;height:100%;display:flex;align-items:center;gap:8px;padding:0 32px}
 .brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:19px;letter-spacing:-.03em;margin-right:24px;color:var(--ink);text-decoration:none}
-.mk{display:inline-block;width:22px;height:22px;border-radius:6px;background:var(--ink);position:relative;flex:none}
-.mk::before,.mk::after{content:"";position:absolute;left:5px;right:5px;height:2px;border-radius:2px;background:#fff}.mk::before{top:7px}.mk::after{top:12px;right:10px}
 .lk{display:flex;gap:2px}.lk a{font-size:15px;font-weight:500;padding:8px 13px;color:var(--ink);border-radius:99px}.lk a:hover{background:rgba(10,37,64,.05)}
 .cta{margin-left:auto;display:flex;align-items:center;gap:8px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 18px;border-radius:99px;background:var(--ind);color:#fff;font-weight:500;font-size:14px;border:0;cursor:pointer}.btn:hover{background:#5249F0}
@@ -59,13 +57,18 @@ button{font:inherit;color:inherit}
 .ph .c{position:relative;z-index:2}
 .eyebrow{font:500 12.5px var(--m);color:var(--ind);letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px}
 h1{margin:0;font-weight:400;font-size:clamp(34px,4.5vw,56px);line-height:1.06;letter-spacing:-.04em;color:var(--ink)}
-.meta-sub{margin:14px 0 0;font-size:17.5px;color:var(--mut);max-width:60ch}
-.sec{padding:40px 0 72px}
-.filters{display:flex;gap:8px;margin-bottom:32px;flex-wrap:wrap}
-.filter-btn{background:#fff;border:1px solid var(--hair);color:var(--mut);font-size:14px;font-weight:500;padding:8px 18px;border-radius:99px;cursor:pointer;transition:all .15s var(--out)}
+.meta-sub{margin:14px 0 0;font-size:17.5px;color:var(--mut);max-width:62ch}
+.sec{padding:36px 0 72px}
+.persona-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:28px}
+.persona-card{background:var(--l);border:1px solid var(--hair);border-radius:14px;padding:14px 16px;display:block;transition:border-color .15s,transform .15s}
+.persona-card:hover{border-color:#CBD5E1;transform:translateY(-1px)}
+.persona-card .pk{font-family:var(--m);font-size:11px;color:var(--ind);text-transform:uppercase;letter-spacing:.04em}
+.persona-card .pt{font-weight:600;font-size:14.5px;color:var(--ink);margin-top:2px}
+.filters{display:flex;gap:8px;margin-bottom:26px;flex-wrap:wrap}
+.filter-btn{background:#fff;border:1px solid var(--hair);color:var(--mut);font-size:13.5px;font-weight:500;padding:7px 16px;border-radius:99px;cursor:pointer;transition:all .15s var(--out)}
 .filter-btn:hover{background:var(--l);color:var(--ink)}
 .filter-btn.active{background:var(--ink);border-color:var(--ink);color:#fff}
-.featured-card{background:#fff;border:1px solid var(--hair);border-radius:22px;padding:36px;display:flex;flex-direction:column;margin-bottom:24px;box-shadow:0 12px 30px -24px rgba(50,50,93,.22);border-top:4px solid var(--ind);transition:transform .2s var(--out),border-color .2s}
+.featured-card{background:#fff;border:1px solid var(--hair);border-radius:22px;padding:34px;display:flex;flex-direction:column;margin-bottom:24px;box-shadow:0 12px 30px -24px rgba(50,50,93,.22);border-top:4px solid var(--ind);transition:transform .2s var(--out),border-color .2s}
 .featured-card:hover{transform:translateY(-2px);border-color:#CBD5E1;border-top-color:var(--ind)}
 .article-category{font-family:var(--m);font-size:11.5px;color:var(--ind);font-weight:500;text-transform:uppercase;letter-spacing:.04em;margin-bottom:12px;display:inline-block;padding:4px 10px;background:#F4F2FF;border-radius:99px;align-self:flex-start}
 .featured-title{margin:0 0 12px;font-weight:500;font-size:clamp(22px,2.8vw,32px);line-height:1.2;letter-spacing:-.03em;color:var(--ink)}
@@ -74,7 +77,7 @@ h1{margin:0;font-weight:400;font-size:clamp(34px,4.5vw,56px);line-height:1.06;le
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:20px}
 .card{background:#fff;border:1px solid var(--hair);border-radius:20px;padding:28px;box-shadow:0 12px 30px -24px rgba(50,50,93,.22);transition:transform .2s var(--out),border-color .2s;display:flex;flex-direction:column;height:100%}
 .card:hover{transform:translateY(-2px);border-color:#CBD5E1}
-.card .featured-title{font-size:21px;margin-bottom:10px}
+.card .featured-title{font-size:20.5px;margin-bottom:10px}
 .card .article-excerpt{font-size:15px;flex:1}
 footer{background:var(--l);padding:56px 0 40px;font-size:14px;border-top:1px solid var(--hair)}
 .fg{display:grid;grid-template-columns:1.2fr repeat(3,1fr);gap:32px}.fg b{display:block;font-weight:600;color:var(--ink);margin-bottom:10px}.fg a{display:block;color:var(--mut);padding:4px 0}.fg a:hover{color:var(--ink)}
@@ -102,35 +105,125 @@ footer{background:var(--l);padding:56px 0 40px;font-size:14px;border-top:1px sol
   <div class="ph">
     <div class="rib" aria-hidden="true"></div>
     <div class="c">
-      <div class="eyebrow">Career Guides</div>
-      <h1>Job Search &amp; Resume Advice</h1>
-      <p class="meta-sub">Practical guides on preparing ATS-ready resumes, reducing repetitive application work, and reviewing autofilled forms safely.</p>
+      <div class="eyebrow">Career Guides &amp; Interactive Tools</div>
+      <h1>Job Search, Career Shifts &amp; Resume Advice</h1>
+      <p class="meta-sub">Practical, human guides with built-in calculators, translators, diagrams, and copy-ready builders for students, freshers, career changers, laid-off professionals, and government exam aspirants.</p>
     </div>
   </div>
 
   <div class="c sec">
+    <div class="persona-strip" aria-label="Start by your situation">
+      <a class="persona-card" href="blog-ug-pg-masters-career-guide.html">
+        <div class="pk">Start here &bull; Student</div>
+        <div class="pt">UG / PG / Masters Guide &rarr;</div>
+      </a>
+      <a class="persona-card" href="blog-career-change-roadmap.html">
+        <div class="pk">Start here &bull; Switcher</div>
+        <div class="pt">Career Change Translator &rarr;</div>
+      </a>
+      <a class="persona-card" href="blog-2026-layoffs-recovery-playbook.html">
+        <div class="pk">Start here &bull; Laid Off</div>
+        <div class="pt">30-Day Runway Playbook &rarr;</div>
+      </a>
+      <a class="persona-card" href="blog-ai-jobs-and-govt-exams-2026.html">
+        <div class="pk">Start here &bull; Govt / AI</div>
+        <div class="pt">AI vs SSC / IBPS Planner &rarr;</div>
+      </a>
+    </div>
+
     <div class="filters">
       <button class="filter-btn active">All</button>
+      <button class="filter-btn">Layoffs &amp; Recovery</button>
+      <button class="filter-btn">Career Shifting</button>
+      <button class="filter-btn">UG / PG / Masters</button>
+      <button class="filter-btn">AI &amp; Govt Jobs</button>
+      <button class="filter-btn">Resume Writing</button>
+      <button class="filter-btn">Cover Letters</button>
       <button class="filter-btn">Autofill Tips</button>
       <button class="filter-btn">Job Search</button>
-      <button class="filter-btn">Resume Writing</button>
       <button class="filter-btn">Portal Guides</button>
     </div>
 
-    <a href="blog-ats-friendly-resume.html" class="featured-card">
+    <a href="blog-2026-layoffs-recovery-playbook.html" class="featured-card">
       <div class="featured-content">
-        <span class="article-category">Resume Writing</span>
-        <h2 class="featured-title">How to Prepare an ATS-Friendly Resume That Passes Recruiter Filters</h2>
-        <p class="article-excerpt">Practical rules for single-column structure, exact role keyword alignment, measurable impact bullets, and selectable PDF exports across Workday, Greenhouse, and Lever.</p>
+        <span class="article-category">Layoffs &amp; Recovery</span>
+        <h2 class="featured-title">Laid Off in 2026? A Calm 30-Day Recovery Playbook &amp; Runway Calculator</h2>
+        <p class="article-excerpt">Calculate your cash runway locally, follow a 4-week recovery timeline, find where hiring is resilient (GCCs &amp; mid-size teams), and use calm layoff scripts that get interviews.</p>
         <div class="article-meta">
-          <span>JobXApply Editorial Guide</span>
+          <span>Interactive Calculator + Checklist</span>
           <span>&bull;</span>
-          <span>5 min read</span>
+          <span>8 min read</span>
         </div>
       </div>
     </a>
 
     <div class="grid">
+      <a href="blog-career-change-roadmap.html" class="card">
+        <span class="article-category">Career Shifting</span>
+        <h2 class="featured-title">How to Change Careers Without Starting From Zero</h2>
+        <p class="article-excerpt">Use the 2-hop bridge strategy and our interactive Transferable Skills Translator to pivot into product, data, software, or AI ops cleanly.</p>
+        <div class="article-meta">
+          <span>Interactive Translator</span>
+          <span>&bull;</span>
+          <span>7 min read</span>
+        </div>
+      </a>
+
+      <a href="blog-ug-pg-masters-career-guide.html" class="card">
+        <span class="article-category">UG / PG / Masters</span>
+        <h2 class="featured-title">UG vs PG vs Master's: Decide Without Wasting 2 Years</h2>
+        <p class="article-excerpt">Interactive ROI decision helper comparing immediate work, funded M.Tech/GATE, MS/MBA abroad, and Indian government exams.</p>
+        <div class="article-meta">
+          <span>Interactive Decision Tool</span>
+          <span>&bull;</span>
+          <span>7 min read</span>
+        </div>
+      </a>
+
+      <a href="blog-cover-letter-that-gets-replies.html" class="card">
+        <span class="article-category">Cover Letters</span>
+        <h2 class="featured-title">Cover Letters That Actually Get Replies (Live Builder)</h2>
+        <p class="article-excerpt">Generate a human, 120-word copy-ready cover note tailored for freshers, career changers, or laid-off immediate joiners.</p>
+        <div class="article-meta">
+          <span>Live Draft Builder</span>
+          <span>&bull;</span>
+          <span>5 min read</span>
+        </div>
+      </a>
+
+      <a href="blog-ai-jobs-and-govt-exams-2026.html" class="card">
+        <span class="article-category">AI &amp; Govt Jobs</span>
+        <h2 class="featured-title">AI Jobs vs Government Exams in India (2026 Guide)</h2>
+        <p class="article-excerpt">Interactive dual-track study planner balancing private AI-era tech skills with SSC CGL and IBPS PO exam preparation.</p>
+        <div class="article-meta">
+          <span>Dual-Track Planner</span>
+          <span>&bull;</span>
+          <span>6 min read</span>
+        </div>
+      </a>
+
+      <a href="blog-ai-ats-screening-truth.html" class="card">
+        <span class="article-category">Resume Writing</span>
+        <h2 class="featured-title">How AI &amp; ATS Screening Really Work (+ Bullet Upgrader)</h2>
+        <p class="article-excerpt">Visual 1-column vs 2-column parsing diagram, myth vs reality table, and an interactive resume bullet upgrader tool.</p>
+        <div class="article-meta">
+          <span>Bullet Upgrader Tool</span>
+          <span>&bull;</span>
+          <span>6 min read</span>
+        </div>
+      </a>
+
+      <a href="blog-ats-friendly-resume.html" class="card">
+        <span class="article-category">Resume Writing</span>
+        <h2 class="featured-title">How to Prepare an ATS-Friendly Resume That Passes Recruiter Filters</h2>
+        <p class="article-excerpt">Practical rules for single-column structure, exact role keyword alignment, measurable impact bullets, and selectable PDF exports.</p>
+        <div class="article-meta">
+          <span>JobXApply Editorial Guide</span>
+          <span>&bull;</span>
+          <span>5 min read</span>
+        </div>
+      </a>
+
       <a href="blog-reduce-repetitive-applications.html" class="card">
         <span class="article-category">Job Search</span>
         <h2 class="featured-title">How to Reduce Repetitive Work When Applying for Jobs Online</h2>
@@ -175,6 +268,17 @@ footer{background:var(--l);padding:56px 0 40px;font-size:14px;border-top:1px sol
         </div>
       </a>
 
+      <a href="roadmap-data-scientist.html" class="card">
+        <span class="article-category">Job Search</span>
+        <h2 class="featured-title">Data Scientist Career &amp; Application Roadmap</h2>
+        <p class="article-excerpt">Core SQL, Python, ML, and portfolio checklist for aspiring data analysts and data scientists.</p>
+        <div class="article-meta">
+          <span>Career Roadmap</span>
+          <span>&bull;</span>
+          <span>6 min read</span>
+        </div>
+      </a>
+
       <a href="gov-ssc-cgl.html" class="card">
         <span class="article-category">Portal Guides</span>
         <h2 class="featured-title">SSC CGL Application &amp; Photo/Signature Formatting Guide</h2>
@@ -207,7 +311,7 @@ footer{background:var(--l);padding:56px 0 40px;font-size:14px;border-top:1px sol
   <div><b>Company</b><a href="contact.html">Contact</a><a href="privacy-terms.html">Privacy and terms</a></div>
 </div><div class="fl"><span>&copy; 2026 JobXApply</span><span>India (English)</span></div></div></footer>
 
-<script src="assets/js/pages/blog.js?v=1"></script>
-  <script src="assets/js/public-footer.js?v=1"></script>
+<script src="assets/js/pages/blog.js?v=2"></script>
+<script src="assets/js/public-footer.js?v=1"></script>
 </body>
 </html>

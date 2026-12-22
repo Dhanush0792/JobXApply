@@ -12,6 +12,10 @@
 - [Application Tracker](https://jobxapply.netlify.app/tracker-info.html)
 - [Salary Calculator](https://jobxapply.netlify.app/salary-calculator.html)
 - [Government Exam Photo Resizer](https://jobxapply.netlify.app/gov-resizer.html)
+- [Passport Photo Background Remover](https://jobxapply.netlify.app/tool-bg-remover.html)
+- [Document KB Compressor & Image to PDF](https://jobxapply.netlify.app/tool-doc-resizer.html)
+- [Exam Photo Name/Date Stamp & Signature Clean-Up](https://jobxapply.netlify.app/tool-exam-studio.html)
+- [CGPA to Percentage Converter & ATS Text Cleaner](https://jobxapply.netlify.app/tool-cgpa-converter.html)
 - [Pricing and plan limits](https://jobxapply.netlify.app/pricing.html)
 - [Privacy and terms](https://jobxapply.netlify.app/privacy-terms.html)
 - [Support](https://jobxapply.netlify.app/contact.html)
@@ -20,6 +24,12 @@
 - [Software Engineer Roadmap](https://jobxapply.netlify.app/roadmap-software-engineer.html)
 - [Data Scientist Roadmap](https://jobxapply.netlify.app/roadmap-data-scientist.html)
 - [Career Blog](https://jobxapply.netlify.app/blog.html)
+- [2026 Layoff Recovery Playbook & Runway Calculator](https://jobxapply.netlify.app/blog-2026-layoffs-recovery-playbook.html)
+- [Career Change Roadmap & Transferable Skills Translator](https://jobxapply.netlify.app/blog-career-change-roadmap.html)
+- [UG vs PG vs Masters Career Guide](https://jobxapply.netlify.app/blog-ug-pg-masters-career-guide.html)
+- [Cover Letter Builder & Guide](https://jobxapply.netlify.app/blog-cover-letter-that-gets-replies.html)
+- [AI Jobs vs Government Exams 2026 Planner](https://jobxapply.netlify.app/blog-ai-jobs-and-govt-exams-2026.html)
+- [AI & ATS Screening Truth + Bullet Upgrader](https://jobxapply.netlify.app/blog-ai-ats-screening-truth.html)
 - [Full public documentation](https://jobxapply.netlify.app/llms-full.txt)
 
 The extension runs on supported Chromium browsers. Autofill and attachments depend on the employer's form. Review every field and submit on the employer's site. Match scores are estimates based on the job description and available evidence.

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<title>Free Passport Photo Background Remover (No Upload) | JobXApply</title>
+<meta name="description" content="Remove or replace passport photo background to white, blue, grey, or transparent right in your browser. Zero server uploads, free forever, ready for SSC, IBPS, UPSC, and resumes.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://jobxapply.netlify.app/tool-bg-remover.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="JobXApply">
+<meta property="og:url" content="https://jobxapply.netlify.app/tool-bg-remover.html">
+<meta property="og:title" content="Free Passport Photo Background Remover (No Upload)">
+<meta property="og:description" content="Replace photo backgrounds with white, light blue, or transparent PNG directly in your browser.">
+<meta property="og:image" content="https://jobxapply.netlify.app/assets/brand/jobxapply-social-v20261216.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Free Photo Background Remover — JobXApply">
+<meta name="twitter:description" content="100% client-side background remover and white-background replacer for passport and resume photos.">
+<meta name="twitter:image" content="https://jobxapply.netlify.app/assets/brand/jobxapply-social-v20261216.jpg">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Passport Photo Background Remover",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "Web Browser",
+  "url": "https://jobxapply.netlify.app/tool-bg-remover.html",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" }
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/tool-studio.css?v=1">
+<script src="claude-nav.js?v=2"></script>
+</head>
+<body>
+<header class="hd" id="pub-hd">
+  <div class="bar">
+    <a class="brand" href="/"><img src="assets/brand/logo-with-icon.svg?v=8" alt="JobXApply" width="114" height="28" style="height:28px;width:auto;display:block;"></a>
+    <nav class="lk" aria-label="Primary">
+      <a href="features.html">Features</a>
+      <a href="tools.html">Tools</a>
+      <a href="ats-checker.html">ATS Checker</a>
+      <a href="blog.html">Guides</a>
+      <a href="pricing.html">Pricing</a>
+    </nav>
+    <div class="cta"><a class="btn g" href="auth.html">Sign in</a><a class="btn" href="auth.html">Get started</a></div>
+  </div>
+</header>
+
+<section class="tool-hero">
+  <div class="rib" aria-hidden="true"></div>
+  <div class="c">
+    <a href="tools.html" class="back">&larr; All Free Tools</a>
+    <div class="pill-row">
+      <span class="pill">₹0 Forever</span>
+      <span class="pill ok">100% On-Device &bull; No Upload</span>
+    </div>
+    <h1>Passport Photo Background Remover &amp; Replacer</h1>
+    <p class="dek">Remove plain walls and switch your photo background to pure white, light blue, grey, or transparent PNG right inside your browser. Edge-flood detection protects white shirts inside your portrait.</p>
+  </div>
+</section>
+
+<main class="ws">
+  <div class="panel">
+    <div class="dz" id="dz" role="button" tabindex="0" aria-label="Upload photo">
+      <b>Drop your passport or portrait photo here</b>
+      <span>Click to choose PNG, JPEG, or WebP (max 20 MB). Your photo never leaves your device.</span>
+      <input type="file" id="fi" accept="image/png,image/jpeg,image/webp">
+    </div>
+
+    <div class="ctrl-grid">
+      <div class="field">
+        <label>Background Color</label>
+        <div class="swatch-row">
+          <button type="button" class="swatch trans active" data-bg="transparent" title="Transparent PNG"></button>
+          <button type="button" class="swatch" data-bg="#FFFFFF" style="background:#FFFFFF" title="Pure White (SSC/IBPS/Passport)"></button>
+          <button type="button" class="swatch" data-bg="#DBEAFE" style="background:#DBEAFE" title="Light Blue (Visa/ID)"></button>
+          <button type="button" class="swatch" data-bg="#E5E7EB" style="background:#E5E7EB" title="Light Grey"></button>
+          <input type="color" id="customBg" value="#FFFFFF" title="Custom color">
+        </div>
+      </div>
+      <div class="field">
+        <label for="tolRange">Sensitivity / Tolerance <span class="val" id="tolVal">42</span></label>
+        <input type="range" id="tolRange" min="5" max="100" value="42">
+      </div>
+      <div class="field">
+        <label for="featherRange">Edge Softness <span class="val" id="featherVal">18</span></label>
+        <input type="range" id="featherRange" min="1" max="50" value="18">
+      </div>
+      <div class="field">
+        <label for="fmtSel">Export Format</label>
+        <select id="fmtSel">
+          <option value="png">PNG (Transparent / Crisp)</option>
+          <option value="jpeg">JPEG (For Exam Portals)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="kbLimit">Max KB (JPEG only, 0 = auto)</label>
+        <input type="number" id="kbLimit" value="50" min="0" max="2000">
+      </div>
+    </div>
+
+    <div class="action-bar">
+      <span style="display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);">
+        Detected BG: <span id="keyColorSwatch" style="width:16px;height:16px;border-radius:4px;border:1px solid #CBD5E1;display:inline-block;background:#fff;"></span>
+        <strong id="keyColorText" style="font-family:var(--m);color:var(--ink);">#FFFFFF</strong>
+      </span>
+      <button type="button" class="btn g sm" id="resetSample">Auto-pick corners</button>
+      <span class="privacy-note">Tip: Works best on plain walls. Click anywhere on the left image to pick a custom background color.</span>
+    </div>
+
+    <div id="stageWrap" hidden>
+      <div class="stage-grid">
+        <div class="stage-box">
+          <div class="stage-head"><span>Original (Click to Sample BG)</span><span id="srcStatus"></span></div>
+          <div class="checker"><canvas id="srcCanvas"></canvas></div>
+        </div>
+        <div class="stage-box">
+          <div class="stage-head"><span>Result Preview</span><span id="outStatus" class="stage-status"></span></div>
+          <div class="checker"><canvas id="outCanvas"></canvas></div>
+        </div>
+      </div>
+      <div class="action-bar">
+        <a id="dlBtn" class="btn ok disabled" style="pointer-events:none;" aria-disabled="true" download="jobxapply-photo-bg.png">Download Processed Photo</a>
+        <a href="gov-resizer.html" class="btn g">Next: Resize Exact Pixels &amp; KB &rarr;</a>
+        <a href="tool-exam-studio.html" class="btn g">Add Name &amp; Date Stamp &rarr;</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <strong>Honest Note:</strong> Because this tool runs 100% locally in your browser without sending your face photo to a cloud AI server, it excels on solid, light, or contrasting walls (studio shots, white/blue/beige walls). For noisy outdoor backgrounds, adjust Tolerance or click directly on the background shadow area.
+  </div>
+
+  <h2 style="font-size:22px;margin:32px 0 12px;">Finish Your Application in Seconds</h2>
+  <div class="info-grid">
+    <a class="info-card" href="gov-resizer.html"><span class="ik">Next Step</span><span class="it">Exam Photo &amp; Sign Resizer</span><span class="id">Hit exact 20–50 KB or pixel rules for SSC, IBPS, and UPSC portals.</span></a>
+    <a class="info-card" href="tool-exam-studio.html"><span class="ik">Exam Tool</span><span class="it">Name &amp; Date Photo Stamp</span><span class="id">Add clean DOP band below your passport photo &amp; whiten signatures.</span></a>
+    <a class="info-card" href="tool-doc-resizer.html"><span class="ik">Documents</span><span class="it">Marksheet Compressor &amp; PDF</span><span class="id">Shrink scans under 100–300 KB or merge images into one A4 PDF.</span></a>
+  </div>
+</main>
+
+<script src="assets/js/pages/tool-bg-remover.js?v=1"></script>
+<script src="assets/js/analytics.js?v=bf0b19b9820d" defer></script>
+<footer id="pub-ft"><div class="c"><div class="fg">
+  <div><a class="brand" href="/" style="margin:0 0 12px"><img src="assets/brand/logo-with-icon.svg?v=8" alt="JobXApply" width="114" height="28" style="height:28px;width:auto;display:block;"></a><span style="color:var(--mut)">Application infrastructure for students and freshers in India.</span></div>
+  <div><b>Pages</b><a href="how-it-works.html">How it works</a><a href="ats-checker.html">ATS checker</a><a href="tracker-info.html">Tracker</a><a href="portals.html">Portals</a></div>
+  <div><b>Tools</b><a href="tools.html">All free tools</a><a href="gov-resizer.html">Photo resizer</a><a href="tool-doc-resizer.html">Document resizer</a><a href="tool-bg-remover.html">Background remover</a></div>
+  <div><b>Company</b><a href="contact.html">Contact</a><a href="privacy-terms.html">Privacy and terms</a></div>
+</div><div class="fl"><span>&copy; 2026 JobXApply</span><span>India (English)</span></div></div></footer>
+<script src="assets/js/public-footer.js?v=1"></script>
+<script src="assets/js/engagement-prompt.js?v=1" defer></script>
+</body>
+</html>
