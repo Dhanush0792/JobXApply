@@ -3419,7 +3419,7 @@ module.exports = {
 
     if (usePg && pool) {
       const res = await pool.query(`
-        SELECT u.id, u.email, u.name, ud.profile->>'fullName' AS profile_name,
+        SELECT u.id, u.email, u.name, CASE WHEN COALESCE(NULLIF(TRIM(u.name), ''), '') = '' THEN ud.profile ELSE NULL END AS profile_json,
                u.role, u.tier, u.status, u.created_at, u.last_sync,
                u.last_active_at, u.auth_method, u.extension_version, u.extension_browser, u.extension_connected_at,
                u.admin_notes, u.session_revoked_at,
@@ -3437,7 +3437,7 @@ module.exports = {
         const now = Date.now();
         const entActive = r.ent_status === "active" && (!r.ent_expires_at || Number(r.ent_expires_at) > now);
         const effectiveTier = entActive ? "pro" : "free";
-        const displayName = (r.name && String(r.name).trim()) || (r.profile_name && String(r.profile_name).trim()) || "";
+        let profileName = ""; if (!r.name && r.profile_json) { try { const parsed = typeof r.profile_json === "string" ? JSON.parse(r.profile_json) : r.profile_json; if (parsed && typeof parsed.fullName === "string") profileName = parsed.fullName.trim(); } catch (_) {} } const displayName = (r.name && String(r.name).trim()) || profileName || "";
         return {
           id: r.id,
           name: displayName,
