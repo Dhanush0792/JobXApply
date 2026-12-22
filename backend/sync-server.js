@@ -3947,6 +3947,7 @@ async function routeRequest(req, res) {
       return sendJson(res, 200, {
         ok: true,
         ...dashboard,
+        warnings: Array.isArray(src.warnings) ? src.warnings : [],
         bannerActive: Boolean(banner && banner.enabled),
         publicCheckoutEnabled: String(process.env.ENABLE_PUBLIC_CHECKOUT || "false").toLowerCase() === "true"
       });

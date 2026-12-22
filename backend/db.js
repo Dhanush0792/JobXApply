@@ -2758,13 +2758,26 @@ module.exports = {
   async getAdminDashboardSourceData({ since = 0 } = {}) {
     const safeSince = Number.isFinite(Number(since)) ? Math.max(0, Number(since)) : 0;
     if (usePg && pool) {
-      const [usersRes, eventsRes, paymentsRes, refundsRes, statsRes, appsRes] = await Promise.all([
-        pool.query(`
-          SELECT id, role, tier, status, created_at, last_active_at, last_sync,
-                 extension_version, extension_browser, extension_connected_at
-          FROM users
-        `),
-        pool.query(
+      const warnings = [];
+      const safeQuery = async (name, sql, params = []) => {
+        try {
+          return await pool.query(sql, params);
+        } catch (err) {
+          console.error("[ADMIN_DASHBOARD_QUERY_ERROR]", name, err?.code || "ERR", err?.message || err);
+          warnings.push(`${name}:${err?.code || "ERR"}`);
+          return { rows: [] };
+        }
+      };
+
+      const [usersRes, eventsRes, paymentsRes, refundsRes, reportsRes, profilesRes, appsRes] = await Promise.all([
+        safeQuery(
+          "users",
+          `SELECT id, role, tier, status, created_at, last_active_at, last_sync,
+                  extension_version, extension_browser, extension_connected_at
+           FROM users`
+        ),
+        safeQuery(
+          "analytics_events",
           `SELECT id, event_name, user_id, environment, source, metadata, created_at
            FROM analytics_events
            WHERE created_at >= $1
@@ -2772,41 +2785,51 @@ module.exports = {
            LIMIT 5000`,
           [safeSince]
         ),
-        pool.query(
+        safeQuery(
+          "payments",
           `SELECT user_id, environment, amount AS amount_paise, payment_status AS status, created_at
            FROM payments
            WHERE created_at >= $1`,
           [safeSince]
         ),
-        pool.query(
+        safeQuery(
+          "refunds",
           `SELECT environment, amount AS amount_paise, refund_status AS status, created_at
            FROM refunds
            WHERE created_at >= $1`,
           [safeSince]
         ),
-        pool.query(`
-          SELECT
-            (SELECT COUNT(*)::int FROM reports WHERE status IS NULL OR status = 'open' OR status = 'pending') AS pending_reports,
-            (SELECT COUNT(*)::int FROM userdata WHERE profile IS NOT NULL AND profile <> '') AS total_profiles
-        `),
-        pool.query(`SELECT applications FROM userdata WHERE applications IS NOT NULL AND applications <> ''`)
+        safeQuery(
+          "reports",
+          `SELECT COUNT(*)::int AS cnt FROM reports WHERE status IS NULL OR status = 'open' OR status = 'pending'`
+        ),
+        safeQuery(
+          "profiles",
+          `SELECT COUNT(*)::int AS cnt FROM userdata WHERE profile IS NOT NULL`
+        ),
+        safeQuery(
+          "applications",
+          `SELECT applications FROM userdata WHERE applications IS NOT NULL`
+        )
       ]);
       let totalApplications = 0;
       for (const row of appsRes.rows || []) {
         try {
-          const parsed = typeof row.applications === "string" ? JSON.parse(row.applications) : row.applications;
+          const parsed = typeof row.applications === "string"
+            ? (row.applications.trim() ? JSON.parse(row.applications) : [])
+            : row.applications;
           if (Array.isArray(parsed)) totalApplications += parsed.length;
         } catch (_) {}
       }
-      const st = statsRes.rows[0] || {};
       return {
         users: usersRes.rows,
         events: eventsRes.rows,
         payments: paymentsRes.rows,
         refunds: refundsRes.rows,
-        pendingReports: Number(st.pending_reports || 0),
-        totalProfiles: Number(st.total_profiles || 0),
-        totalApplications
+        pendingReports: Number(reportsRes.rows?.[0]?.cnt || 0),
+        totalProfiles: Number(profilesRes.rows?.[0]?.cnt || 0),
+        totalApplications,
+        warnings
       };
     }
 
