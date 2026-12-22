@@ -14,6 +14,7 @@ if (!process.env.NODE_ENV || process.env.NODE_ENV === "development") {
 
 const { validateProductionConfig, splitList, extensionIdPattern } = require("./production-config");
 const adminDashboard = require("./admin-dashboard-service");
+const adminNotify = require("./admin-notify");
 const isProduction = process.env.NODE_ENV === "production";
 if (process.env.NODE_ENV && !["production", "test", "development"].includes(process.env.NODE_ENV)) {
   console.error(JSON.stringify({ event: "startup_configuration_rejected", errors: ["NODE_ENV must be production, test or development"] }));
@@ -1225,6 +1226,9 @@ async function getRequestUser(req) {
         tier: isAdminEmail ? "paid" : "free"
       });
       user = userId ? await db.getUserById(userId) : await db.getUserByEmail(email);
+      if (user) {
+        adminNotify.notifyNewSignup({ email: user.email, name: user.name, authMethod: "google" }).catch(() => {});
+      }
     } else if (isAdminEmail && user && user.email?.toLowerCase() === email.toLowerCase() && user.role !== "admin") {
       await db.updateUserRole(user.id, "admin");
       user.role = "admin";
@@ -1278,6 +1282,9 @@ async function getRequestUser(req) {
           tier: isAdminEmail ? "paid" : "free"
         });
         user = await db.getUserById(userId);
+        if (user) {
+          adminNotify.notifyNewSignup({ email: user.email, name: user.name, authMethod: "google" }).catch(() => {});
+        }
       } else if (isAdminEmail && user && user.email?.toLowerCase() === email.toLowerCase() && user.role !== "admin") {
         await db.updateUserRole(user.id, "admin");
         user.role = "admin";
@@ -3925,23 +3932,28 @@ async function routeRequest(req, res) {
   // GET /api/admin/overview — Real DB-backed executive dashboard metrics
   // GET Unified Admin Dashboard v2 (single fast payload replacing 7 waterfall calls)
   if (req.method === "GET" && urlObj.pathname === "/api/admin/dashboard") {
-    const range = adminDashboard.normalizeRange(urlObj.searchParams.get("range") || "30d");
-    const defaultEnv = planCatalog.getPaymentEnvironment(process.env.RAZORPAY_KEY_ID) === "live" ? "live" : "test";
-    const reqEnv = String(urlObj.searchParams.get("env") || defaultEnv).toLowerCase() === "test" ? "test" : defaultEnv;
-    const since = adminDashboard.getSinceTimestamp(range);
-    const src = await db.getAdminDashboardSourceData({ since });
-    const dashboard = adminDashboard.computeDashboardMetrics({
-      ...src,
-      range,
-      environment: reqEnv
-    });
-    const banner = await db.getPlatformConfig("banner").catch(() => null);
-    return sendJson(res, 200, {
-      ok: true,
-      ...dashboard,
-      bannerActive: Boolean(banner && banner.enabled),
-      publicCheckoutEnabled: String(process.env.ENABLE_PUBLIC_CHECKOUT || "false").toLowerCase() === "true"
-    });
+    try {
+      const range = adminDashboard.normalizeRange(urlObj.searchParams.get("range") || "30d");
+      const defaultEnv = planCatalog.getPaymentEnvironment(process.env.RAZORPAY_KEY_ID) === "live" ? "live" : "test";
+      const reqEnv = String(urlObj.searchParams.get("env") || defaultEnv).toLowerCase() === "test" ? "test" : defaultEnv;
+      const since = adminDashboard.getSinceTimestamp(range);
+      const src = await db.getAdminDashboardSourceData({ since });
+      const dashboard = adminDashboard.computeDashboardMetrics({
+        ...src,
+        range,
+        environment: reqEnv
+      });
+      const banner = await db.getPlatformConfig("banner").catch(() => null);
+      return sendJson(res, 200, {
+        ok: true,
+        ...dashboard,
+        bannerActive: Boolean(banner && banner.enabled),
+        publicCheckoutEnabled: String(process.env.ENABLE_PUBLIC_CHECKOUT || "false").toLowerCase() === "true"
+      });
+    } catch (err) {
+      console.error("[ADMIN_DASHBOARD_ERROR]", err?.code || "ERR", err?.message || err);
+      return sendJson(res, 500, { ok: false, error: "Dashboard aggregation failed", code: err?.code || "DASHBOARD_ERROR" });
+    }
   }
 
   // GET Privacy-Safe Pseudonymous Activity Stream (zero PII, zero resume/gov-ID data)
@@ -5390,6 +5402,13 @@ async function routeRequest(req, res) {
 
       if (!result.alreadyProcessed) {
         logAdminActivity(`Payment verified (${result.payment_id}) - upgraded ${activeUser.email} to Pro`);
+        adminNotify.notifyNewPlan({
+          email: activeUser.email,
+          planId: result.subscription?.planId || "pro",
+          amountInr: result.receipt?.amountInr || 199,
+          environment: planCatalog.getPaymentEnvironment(process.env.RAZORPAY_KEY_ID) === "live" ? "live" : "test",
+          paymentId: result.payment_id
+        }).catch(() => {});
         emailService.sendProActivationReceipt({
           to: activeUser.email,
           receiptNumber: result.receipt?.receiptId || result.order_id,

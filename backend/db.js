@@ -2758,7 +2758,7 @@ module.exports = {
   async getAdminDashboardSourceData({ since = 0 } = {}) {
     const safeSince = Number.isFinite(Number(since)) ? Math.max(0, Number(since)) : 0;
     if (usePg && pool) {
-      const [usersRes, eventsRes, paymentsRes, refundsRes, statsRes] = await Promise.all([
+      const [usersRes, eventsRes, paymentsRes, refundsRes, statsRes, appsRes] = await Promise.all([
         pool.query(`
           SELECT id, role, tier, status, created_at, last_active_at, last_sync,
                  extension_version, extension_browser, extension_connected_at
@@ -2773,13 +2773,13 @@ module.exports = {
           [safeSince]
         ),
         pool.query(
-          `SELECT user_id, environment, amount_paise, status, created_at
+          `SELECT user_id, environment, amount AS amount_paise, payment_status AS status, created_at
            FROM payments
            WHERE created_at >= $1`,
           [safeSince]
         ),
         pool.query(
-          `SELECT environment, amount_paise, status, created_at
+          `SELECT environment, amount AS amount_paise, refund_status AS status, created_at
            FROM refunds
            WHERE created_at >= $1`,
           [safeSince]
@@ -2787,10 +2787,17 @@ module.exports = {
         pool.query(`
           SELECT
             (SELECT COUNT(*)::int FROM reports WHERE status IS NULL OR status = 'open' OR status = 'pending') AS pending_reports,
-            (SELECT COUNT(*)::int FROM userdata WHERE profile IS NOT NULL) AS total_profiles,
-            (SELECT COALESCE(SUM(CASE WHEN jsonb_typeof(applications) = 'array' THEN jsonb_array_length(applications) ELSE 0 END), 0)::int FROM userdata) AS total_apps
-        `)
+            (SELECT COUNT(*)::int FROM userdata WHERE profile IS NOT NULL AND profile <> '') AS total_profiles
+        `),
+        pool.query(`SELECT applications FROM userdata WHERE applications IS NOT NULL AND applications <> ''`)
       ]);
+      let totalApplications = 0;
+      for (const row of appsRes.rows || []) {
+        try {
+          const parsed = typeof row.applications === "string" ? JSON.parse(row.applications) : row.applications;
+          if (Array.isArray(parsed)) totalApplications += parsed.length;
+        } catch (_) {}
+      }
       const st = statsRes.rows[0] || {};
       return {
         users: usersRes.rows,
@@ -2799,7 +2806,7 @@ module.exports = {
         refunds: refundsRes.rows,
         pendingReports: Number(st.pending_reports || 0),
         totalProfiles: Number(st.total_profiles || 0),
-        totalApplications: Number(st.total_apps || 0)
+        totalApplications
       };
     }
 
