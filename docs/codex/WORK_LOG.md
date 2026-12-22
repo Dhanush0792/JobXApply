@@ -1,5 +1,76 @@
 # Work log
 
+## 2026-12-22 — Zero-storage tailored feedback & invite prompt on tools/articles
+
+- Added `frontend/assets/js/engagement-prompt.js` — non-blocking, zero-storage (`localStorage`/cookie-free) slide-up prompt that fires only after real user value (download, PDF build, copy, 14s tool interaction, or scrolling past 55% of an article).
+- Tailored messages per tool/article offer 1-click helpfulness voting (`👍 / 👎`), optional anonymous feedback note, explicit email-updates opt-in request (routed through existing anonymous `POST /api/feedback` on `https://jobxapply-backend.onrender.com`), and a free `auth.html` / next-tool CTA.
+- Wired into all 5 tool pages (`gov-resizer.html`, `tool-bg-remover.html`, `tool-doc-resizer.html`, `tool-exam-studio.html`, `tool-cgpa-converter.html`) and all 6 new interactive blog guides.
+
+## 2026-12-22 — Four new client-side browser tools & traction playbook
+
+- Added shared tool stylesheet `frontend/assets/css/tool-studio.css` and 4 zero-upload, ₹0 client-side utility pages (+ matching JS engines):
+  - `frontend/tool-bg-remover.html` + `assets/js/pages/tool-bg-remover.js` — Passport photo background remover/replacer (edge flood-fill, eyedropper, transparent/white/blue/custom BG, tolerance/feather sliders, KB-capped JPEG or PNG export).
+  - `frontend/tool-doc-resizer.html` + `assets/js/pages/tool-doc-resizer.js` — Document/marksheet KB compressor (50–300 KB presets, grayscale scan mode) + pure-JS multi-page A4 Image-to-PDF builder (zero external dependencies).
+  - `frontend/tool-exam-studio.html` + `assets/js/pages/tool-exam-studio.js` — Passport photo Name & Date of Photo (DOP) strip maker + shadowed signature paper whitener (black/blue ink, KB target).
+  - `frontend/tool-cgpa-converter.html` + `assets/js/pages/tool-cgpa-converter.js` — Bidirectional CGPA↔Percentage converter (CBSE, ×10, VTU, GTU, Mumbai Univ) + ATS hidden-character text cleaner/counter.
+- Upgraded `frontend/tools.html`, `frontend/sitemap.xml` (36 public URLs), and `frontend/llms.txt`, and wrote `docs/marketing/FREE_TOOLS_TRACTION_PLAYBOOK.md`.
+
+## 2026-12-22 — Interactive persona career guides, blog hub upgrade, and distribution strategy
+
+- Created shared editorial stylesheet `frontend/assets/css/article-studio.css` and deterministic client-side widget script `frontend/assets/js/article-interactive.js` (₹0 cost, zero external LLM APIs).
+- Added 5 persona-driven interactive career guides with SVG diagrams, JSON-LD (`Article`/`FAQPage`), TL;DR quick-answer blocks, and internal cross-links:
+  - `frontend/blog-2026-layoffs-recovery-playbook.html` (Cash Runway & Weekly Pace Calculator + 30-day SVG timeline + checklist)
+  - `frontend/blog-career-change-roadmap.html` (Transferable Skills Translator + 2-hop bridge SVG diagram)
+  - `frontend/blog-ug-pg-masters-career-guide.html` (Degree vs Work vs Govt Exam ROI decision helper)
+  - `frontend/blog-cover-letter-that-gets-replies.html` (Copy-ready 120-word cover note builder)
+  - `frontend/blog-ai-jobs-and-govt-exams-2026.html` (Dual-track private AI vs SSC/IBPS study planner)
+  - `frontend/blog-ai-ats-screening-truth.html` (1-col vs 2-col parsing SVG diagram + Resume Bullet Upgrader)
+- Upgraded `frontend/blog.html` and `frontend/assets/js/pages/blog.js` with persona quick-start cards, updated category filters, slug normalization, and links to all new guides plus `roadmap-data-scientist.html`.
+- Updated `frontend/sitemap.xml` and `frontend/llms.txt` with the 6 new canonical URLs, and documented the zero-budget SEO/GEO/social distribution plan in `docs/marketing/CONTENT_AND_DISTRIBUTION_STRATEGY.md`.
+
+## 2026-12-21 — IndexNow submission, uncited claim cleanup, and high-intent tool guidance
+
+- Verified live IndexNow key file (`https://jobxapply.netlify.app/fe9404f5dfb88d761a52cc46c2a68db5.txt`) and submitted all 26 sitemap URLs to `https://api.indexnow.org/indexnow` (`HTTP 200`).
+- Replaced uncited claims (`Over 75%` → `Many` in `resume-importance.html`; `ATS 99%` → `Single-column` in `resume-builder-info.html`).
+- Added factual, friction-reducing guidance sections to `gov-resizer.html` (no signup, on-device processing, links to SSC CGL & IBPS PO guides) and `portals.html` (dedicated maps + fallback detection + manual review note).
+- PASS — `test/seo-verification.js` 32/32. Pushed cleanly to `origin/main` (`1e7acbf`).
+
+## 2026-12-21 — Technical SEO/AEO/GEO tightening across Google, Bing, and Brave
+
+- Applied and pushed clean SEO/AEO/GEO fixes directly to `origin/main`:
+  - Added `assets/js/analytics.js` (deferred, Consent Mode v2) to the 10 remaining public pages so all 26 public pages share uniform telemetry.
+  - Tightened 5 overlong `<title>` tags (<=60 chars) and 10 overlong `<meta name="description">` tags (<=158 chars) to avoid SERP truncation.
+  - Fixed JSON-LD `priceCurrency` from `USD` to `INR` on `cover-letter.html`, `extension-setup.html`, and `resume-builder.html`.
+  - Fixed `salary-calculator.html` footer links to point to public info pages (`tracker-info.html`, `resume-builder-info.html`) instead of `noindex` workspace routes, and added structured `<h2>`/`<h3>` FAQ guidance.
+  - Cross-linked the 3 blog articles to each other and `tools.html`.
+  - Added `frontend/site.webmanifest` (linked from `index.html`) and `frontend/.well-known/security.txt`.
+- Confirmed root cause of stale live `/llms.txt` and `/llms-full.txt`: `readDiscoveryConfig()` in `backend/sync-server.js` prefers a saved DB `platform_config` (`"discovery"`) row over the static `frontend/` files. Owner can update it in Admin → Content to publish the 19-link version.
+- PASS — `test/seo-verification.js` 32/32.
+
+## 2026-12-21 — Live browser QA, AI-SEO probe, analytics audit, and hardening push
+
+- Live browser QA verified all 18 key public pages (HTTP 200, 0 broken images, 0 4xx/5xx asset failures), navigation dropdowns, footer links, custom 404 handling, Salary Calculator interactivity, Pricing (`₹0` Free / `₹199` Pro prepaid, no fake checkout), and Auth Google button.
+- Live AI crawler probe (`check-ai-crawlers.mjs --probe`) confirmed 13/13 HTTP AI crawlers allowed & HTTP 200 on `https://jobxapply.netlify.app/`.
+- Audited `frontend/assets/js/analytics.js`: Consent Mode v2, DNT/GPC handling, and PII scrubbing verified.
+- Confirmed & fixed 4 live bugs plus 2 hardening items (pushed to `origin/main`):
+  - Fixed broken SHA-384 SRI hashes for `d3@7.9.0` (missing trailing `i`) and `topojson@3.0.2` (corrupted digest) in `frontend/index.html`.
+  - Updated `sameAs` GitHub URL in `frontend/index.html` from `Dhanush0792/Career` to `Dhanush0792/JobXApply`.
+  - Fixed empty/hidden `#pub-ft` footer on `ats-checker.html` and `salary-calculator.html` for logged-out visitors via `frontend/assets/js/public-footer.js`.
+  - Added `white-space:nowrap` to `.jxa-btn` in `frontend/claude-nav.js` so `Get started ›` never wraps at 390px mobile.
+  - Added safe `commitSha` (`RENDER_GIT_COMMIT` / `DEPLOY_SHA`) to `/api/status` in `backend/sync-server.js`.
+  - Added `prod-ca-2021.crt`, `.posit/`, `.tabnine/` to `.gitignore`.
+- Remaining post-launch item noted: homepage header lacks a mobile menu toggle at 390–800px (footer links still work); 5 legal operator disclosures deferred per owner instruction.
+
+## 2026-12-21 — Product reliability, resume export, SEO, and branding audit
+
+- Investigated persistent sync errors/conflicts, wrong-resume PDF exports, Google Search indexing (GSC screenshots + live site), AI visibility, and legacy branding references across local source and live read-only endpoints.
+- Confirmed production drift: live Netlify serves an older `resume-builder-3.js` (87,055 B vs local 92,763 B, missing `useProfile: false` and byte-verified preview/PDF match), older `shared-shell.js` (190,174 B vs local 199,111 B), and live `/llms.txt` (via Render `/api/discovery/llms.txt`) lists 9 links vs local 19.
+- Fixed `backend/sync-server.js` persona fallback typo (`rawState.activeProfile` → `rawState.activeProfileId`) in `/api/resume/generate`.
+- Replaced legacy `assets/app-logo.png` favicon/icon references across 17 HTML files and 2 places in `frontend/shared-shell.js` with `/favicon.ico`, `/favicon.png`, `/apple-touch-icon.png`, and `assets/brand/icon-192.png` (confirmed `app-logo.png` was already byte-identical to `assets/brand/icon-512.png`).
+- Added static HTML footer links to `tools.html` (previously 0 inbound sitemap links) and `about.html` (previously 1 inbound link) in `frontend/index.html`, added `autofill-lab-info.html` (`index, follow`) to `scripts/generate-sitemap.js`, and regenerated `frontend/sitemap.xml` (26 URLs).
+- PASS — `test/seo-verification.js` 32/32, `tests/profile-sync-recovery.cjs` pass, `backend/resume-layout-test-suite.js` 128/128, `node -c` clean on edited JS, and zero remaining `app-logo.png` references across frontend HTML/JS. Live brand assets (`/favicon.ico`, `/favicon.png`, `/assets/brand/icon-512.png`, `/assets/brand/jobxapply-social-v20261216.jpg`) all return HTTP 200.
+- NOT DEPLOYED — changes are local pending owner approval for commit, push, and Netlify/Render deployment. External brand search collision (`"JobXApply"` returns NSDC JobX / ApplyX) and AI recommendation consistency require independent external mentions and Google recrawling after deployment.
+
 ## 2026-12-07 — Browser extension workspace redesign
 
 - Reviewed the extension product brief and the repository copy of the Claude prototype. Rebuilt the toolbar popup around Quick Autofill and the browser side panel. Reused the official logo and JobXApply palette, packaged Geist, and added short state transitions with reduced-motion support.

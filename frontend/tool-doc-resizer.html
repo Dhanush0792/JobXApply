@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<title>Free Document Resizer, KB Compressor &amp; Image to PDF | JobXApply</title>
+<meta name="description" content="Compress scanned marksheets, certificates, and ID proofs to 50 KB, 100 KB, 200 KB, or 300 KB, or merge multiple images into one A4 PDF directly in your browser. Zero uploads.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://jobxapply.netlify.app/tool-doc-resizer.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="JobXApply">
+<meta property="og:url" content="https://jobxapply.netlify.app/tool-doc-resizer.html">
+<meta property="og:title" content="Free Document Resizer, KB Compressor &amp; Image to PDF">
+<meta property="og:description" content="Shrink marksheets, Aadhaar/ID scans, and certificates to exact KB limits or combine into one A4 PDF — 100% locally.">
+<meta property="og:image" content="https://jobxapply.netlify.app/assets/brand/jobxapply-social-v20261216.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Free Document KB Compressor &amp; PDF Builder">
+<meta name="twitter:description" content="No uploads. Compress marksheets & certificates or combine multiple images into a single PDF.">
+<meta name="twitter:image" content="https://jobxapply.netlify.app/assets/brand/jobxapply-social-v20261216.jpg">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Document Resizer & Image to PDF Builder",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Web Browser",
+  "url": "https://jobxapply.netlify.app/tool-doc-resizer.html",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" }
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/tool-studio.css?v=1">
+<script src="claude-nav.js?v=2"></script>
+</head>
+<body>
+<header class="hd" id="pub-hd">
+  <div class="bar">
+    <a class="brand" href="/"><img src="assets/brand/logo-with-icon.svg?v=8" alt="JobXApply" width="114" height="28" style="height:28px;width:auto;display:block;"></a>
+    <nav class="lk" aria-label="Primary">
+      <a href="features.html">Features</a>
+      <a href="tools.html">Tools</a>
+      <a href="ats-checker.html">ATS Checker</a>
+      <a href="blog.html">Guides</a>
+      <a href="pricing.html">Pricing</a>
+    </nav>
+    <div class="cta"><a class="btn g" href="auth.html">Sign in</a><a class="btn" href="auth.html">Get started</a></div>
+  </div>
+</header>
+
+<section class="tool-hero">
+  <div class="rib" aria-hidden="true"></div>
+  <div class="c">
+    <a href="tools.html" class="back">&larr; All Free Tools</a>
+    <div class="pill-row">
+      <span class="pill">₹0 Forever</span>
+      <span class="pill ok">Private &bull; Zero Uploads</span>
+    </div>
+    <h1>Document Resizer, KB Compressor &amp; Image-to-PDF</h1>
+    <p class="dek">Shrink scanned marksheets, ID proofs, and certificates to strict portal KB limits — or combine front/back scans into one clean A4 PDF directly in your browser.</p>
+  </div>
+</section>
+
+<main class="ws">
+  <div class="panel">
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab="tab-comp">1. Compress Scan to Exact KB</button>
+      <button type="button" class="tab-btn" data-tab="tab-pdf">2. Combine Images &rarr; Single A4 PDF</button>
+    </div>
+
+    <!-- TAB 1 -->
+    <div class="tab-pane active" id="tab-comp">
+      <div class="preset-row">
+        <button type="button" class="chip-btn" data-dc-preset data-kb="50" data-maxw="900">Strict Portal (50 KB)</button>
+        <button type="button" class="chip-btn active" data-dc-preset data-kb="100" data-maxw="1100">Certificate / ID (100 KB)</button>
+        <button type="button" class="chip-btn" data-dc-preset data-kb="200" data-maxw="1400">Marksheet (200 KB)</button>
+        <button type="button" class="chip-btn" data-dc-preset data-kb="300" data-maxw="1600">High-Clarity Scan (300 KB)</button>
+      </div>
+
+      <div class="dz" id="dc-dz">
+        <b>Drop a document photo or scan (PNG / JPEG / WebP)</b>
+        <span>Processed locally inside your browser — safe for Aadhaar, PAN, marksheets &amp; degrees.</span>
+        <input type="file" id="dc-fi" accept="image/png,image/jpeg,image/webp">
+      </div>
+
+      <div class="ctrl-grid">
+        <div class="field">
+          <label for="dc-kb">Target Max File Size (KB)</label>
+          <input type="number" id="dc-kb" value="100" min="10" max="5000">
+        </div>
+        <div class="field">
+          <label for="dc-maxw">Max Width (px)</label>
+          <input type="number" id="dc-maxw" value="1100" min="200" max="4000">
+        </div>
+        <div class="field" style="justify-content:center;">
+          <label style="justify-content:flex-start;gap:8px;cursor:pointer;margin-top:14px;">
+            <input type="checkbox" id="dc-gray" style="accent-color:var(--ind);width:16px;height:16px;">
+            Grayscale Scan Mode (sharper text, smaller KB)
+          </label>
+        </div>
+      </div>
+
+      <div id="dc-stage" hidden>
+        <div class="stage-grid">
+          <div class="stage-box">
+            <div class="stage-head"><span>Original</span><span id="dc-orig-status"></span></div>
+            <div class="checker"><img id="dc-orig-img" alt="Original scan"></div>
+          </div>
+          <div class="stage-box">
+            <div class="stage-head"><span>Compressed Output</span><span id="dc-out-status" class="stage-status"></span></div>
+            <div class="checker"><img id="dc-out-img" alt="Compressed scan"></div>
+          </div>
+        </div>
+        <div class="action-bar">
+          <a id="dc-dl" class="btn ok" hidden>Download Compressed JPEG</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2 -->
+    <div class="tab-pane" id="tab-pdf">
+      <div class="dz" id="pdf-dz">
+        <b>Drop 1 or more document images to merge into one A4 PDF</b>
+        <span>Example: Front + Back of ID card, or multi-page semester marksheets. Reorder pages below.</span>
+        <input type="file" id="pdf-fi" accept="image/png,image/jpeg,image/webp" multiple>
+      </div>
+
+      <div class="ctrl-grid">
+        <div class="field">
+          <label for="pdf-maxw">Page Resolution (Max Width px)</label>
+          <select id="pdf-maxw">
+            <option value="960">Compact (960 px — smallest PDF)</option>
+            <option value="1240" selected>Balanced (1240 px — crisp text)</option>
+            <option value="1654">High (1654 px — A4 print ready)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="pdf-qual">Compression Quality</label>
+          <select id="pdf-qual">
+            <option value="0.55">Lightest Size (55%)</option>
+            <option value="0.72" selected>Recommended (72%)</option>
+            <option value="0.88">High Clarity (88%)</option>
+          </select>
+        </div>
+        <div class="field" style="justify-content:center;">
+          <label style="justify-content:flex-start;gap:8px;cursor:pointer;margin-top:14px;">
+            <input type="checkbox" id="pdf-gray" style="accent-color:var(--ind);width:16px;height:16px;">
+            Grayscale mode (smaller PDF size)
+          </label>
+        </div>
+      </div>
+
+      <div class="page-list" id="pdf-list"></div>
+
+      <div class="action-bar">
+        <button type="button" class="btn ok" id="pdf-build-btn" disabled>Generate &amp; Download PDF</button>
+        <span id="pdf-status" class="privacy-note">Add one or more document images to generate a PDF.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="info-grid">
+    <a class="info-card" href="gov-resizer.html"><span class="ik">Photo &amp; Sign</span><span class="it">Exam Photo &amp; Sign Resizer</span><span class="id">Resize passport photos &amp; signatures to exact pixel + KB rules.</span></a>
+    <a class="info-card" href="tool-bg-remover.html"><span class="ik">Background</span><span class="it">Photo Background Remover</span><span class="id">Replace plain walls with pure white or blue locally.</span></a>
+    <a class="info-card" href="tool-exam-studio.html"><span class="ik">Exam Studio</span><span class="it">Name/Date Stamp &amp; Sig Clean</span><span class="id">Add DOP below photo or remove lined paper from signatures.</span></a>
+  </div>
+</main>
+
+<script src="assets/js/pages/tool-doc-resizer.js?v=1"></script>
+<script src="assets/js/analytics.js?v=bf0b19b9820d" defer></script>
+<footer id="pub-ft"><div class="c"><div class="fg">
+  <div><a class="brand" href="/" style="margin:0 0 12px"><img src="assets/brand/logo-with-icon.svg?v=8" alt="JobXApply" width="114" height="28" style="height:28px;width:auto;display:block;"></a><span style="color:var(--mut)">Application infrastructure for students and freshers in India.</span></div>
+  <div><b>Pages</b><a href="how-it-works.html">How it works</a><a href="ats-checker.html">ATS checker</a><a href="tracker-info.html">Tracker</a><a href="portals.html">Portals</a></div>
+  <div><b>Tools</b><a href="tools.html">All free tools</a><a href="gov-resizer.html">Photo resizer</a><a href="tool-doc-resizer.html">Document resizer</a><a href="tool-bg-remover.html">Background remover</a></div>
+  <div><b>Company</b><a href="contact.html">Contact</a><a href="privacy-terms.html">Privacy and terms</a></div>
+</div><div class="fl"><span>&copy; 2026 JobXApply</span><span>India (English)</span></div></div></footer>
+<script src="assets/js/public-footer.js?v=1"></script>
+<script src="assets/js/engagement-prompt.js?v=1" defer></script>
+</body>
+</html>

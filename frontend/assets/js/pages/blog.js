@@ -3,25 +3,21 @@ document.addEventListener("DOMContentLoaded", () => {
   const articles = document.querySelectorAll(".featured-card, .grid .card");
 
   function getSlug(text) {
-    return text.toLowerCase().replace(/\s+/g, '-');
+    return text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   }
 
-  function getLabel(slug) {
-    if (!slug || slug === 'all') return 'all';
-    return slug.replace(/-/g, ' ');
-  }
-
-  function applyFilter(filterLabel) {
+  function applyFilter(rawSlug) {
+    const target = !rawSlug || rawSlug === "all" ? "all" : getSlug(rawSlug);
     filterBtns.forEach(btn => {
-      const btnText = btn.textContent.trim().toLowerCase();
-      btn.classList.toggle("active", btnText === filterLabel);
+      const btnSlug = getSlug(btn.textContent.trim());
+      btn.classList.toggle("active", btnSlug === target);
     });
 
     articles.forEach(article => {
       const categoryElement = article.querySelector(".article-category");
       if (!categoryElement) return;
-      const categoryText = categoryElement.textContent.trim().toLowerCase();
-      article.style.display = (filterLabel === "all" || categoryText === filterLabel) ? "flex" : "none";
+      const catSlug = getSlug(categoryElement.textContent.trim());
+      article.style.display = (target === "all" || catSlug === target) ? "flex" : "none";
     });
   }
 
@@ -32,8 +28,8 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   window.addEventListener("hashchange", () => {
-    applyFilter(getLabel(window.location.hash.substring(1)));
+    applyFilter(window.location.hash.substring(1));
   });
 
-  applyFilter(getLabel(window.location.hash.substring(1)));
+  applyFilter(window.location.hash.substring(1));
 });
