@@ -363,7 +363,7 @@ body.jxa-workspace {
   <header class="jxa-hd">
     <div>
       <h1>Find Jobs</h1>
-      <p class="jxa-hd-sub">Search available listings by role or location.</p>
+      <p class="jxa-hd-sub">Job Discovery is temporarily locked while we prepare the launch feed.</p>
     </div>
     <div class="jxa-hd-actions">
       <a href="tracker.html" class="jxa-btn-pill jxa-btn-secondary">Open Tracker &rarr;</a>
@@ -371,60 +371,26 @@ body.jxa-workspace {
     </div>
   </header>
 
-  <form class="search-box cd" id="search-form">
-    <div class="search-group">
-      <label for="search-q">Keyword / Role</label>
-      <input type="text" class="search-input" id="search-q" placeholder="e.g. Software, React, TCS">
+  <section aria-labelledby="jobs-locked-title" style="max-width:640px;margin:48px auto;padding:40px 32px;background:#FFFFFF;border:1px solid #E3E8EE;border-radius:20px;box-shadow:0 4px 20px rgba(10,37,64,0.06);text-align:center;">
+    <div style="width:56px;height:56px;margin:0 auto 20px;border-radius:16px;background:#F4F2FF;border:1px solid #DDD6FE;display:flex;align-items:center;justify-content:center;color:#635BFF;">
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+      </svg>
     </div>
-    <div class="search-group">
-      <label for="search-l">Location</label>
-      <input type="text" class="search-input" id="search-l" placeholder="e.g. Bangalore, Remote">
+    <div style="display:inline-block;margin-bottom:12px;padding:4px 12px;border-radius:999px;background:#FEF3C7;color:#92400E;font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;">Coming Soon</div>
+    <h2 id="jobs-locked-title" style="margin:0 0 10px;font-size:24px;font-weight:700;color:#0A2540;">Job Discovery Is Locked for Now</h2>
+    <p style="margin:0 auto 28px;max-width:460px;font-size:14.5px;line-height:1.6;color:#425466;">
+      We are keeping the built-in job feed locked while we grow our community and verify live portal sources. In the meantime, you can apply on LinkedIn, Naukri, Greenhouse, Lever, and Workday using the JobXApply autofill extension and track every application here.
+    </p>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;">
+      <a href="resume-builder.html" class="jxa-btn-pill jxa-btn-primary">Open Resume Studio</a>
+      <a href="ats-checker.html" class="jxa-btn-pill jxa-btn-secondary">Check ATS Score</a>
+      <a href="tracker.html" class="jxa-btn-pill jxa-btn-secondary">Application Tracker</a>
+      <a href="profile-setup.html" class="jxa-btn-pill jxa-btn-secondary">Career Profile</a>
     </div>
-    
-    <div class="search-group">
-      <label for="filter-match">ATS Match Level</label>
-      <select class="search-select" id="filter-match">
-        <option value="all">All Match Levels</option>
-        <option value="high">High Matches (75%+)</option>
-        <option value="med">Medium Matches (40%+)</option>
-      </select>
-    </div>
-
-    <div class="search-group">
-      <label for="filter-portal">Portal / ATS</label>
-      <select class="search-select" id="filter-portal">
-        <option value="all">All Portals</option>
-        <option value="Greenhouse">Greenhouse</option>
-        <option value="Lever">Lever</option>
-        <option value="Workday">Workday</option>
-        <option value="Ashby">Ashby</option>
-        <option value="LinkedIn">LinkedIn</option>
-        <option value="Adzuna">Adzuna</option>
-      </select>
-    </div>
-
-    <button type="submit" class="btn-search">Search Jobs</button>
-  </form>
-
-  <div id="recs-section" style="display:none; margin-bottom:28px;">
-    <div class="recs-header featured">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-      Highly Recommended For You
-    </div>
-    <div class="results-grid" id="recs-container"></div>
-  </div>
-
-  <div class="recs-header">
-    All Job Listings
-  </div>
-  <div class="results-grid" id="jobs-container" aria-live="polite">
-    <div class="empty-state">
-      <div class="empty-state__label">Initiate Search</div>
-      <div class="empty-state__hint">Enter keywords to query JobXApply's global job search pipeline.</div>
-    </div>
-  </div>
+  </section>
 </main>
 
-<script src="assets/js/pages/jobs.js?v=1"></script>
 </body>
 </html>
