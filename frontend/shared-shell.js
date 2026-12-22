@@ -3,8 +3,8 @@
 // Communication with the extension goes strictly via chrome.runtime.sendMessage(extId, ...)
 // which Chrome restricts to externally_connectable exact origins.
 let _jobxapplyExtensionId = '';
-// Add the verified Edge Add-ons ID here before allowing the signed build to exchange account data.
-const jobxapplyTrustedExtensionIds = new Set(["knilojmcoopohbcnkclbikgfcnbblhnl"]);
+// Verified sideload + Microsoft Edge Add-ons Store IDs
+const jobxapplyTrustedExtensionIds = new Set(["knilojmcoopohbcnkclbikgfcnbblhnl", "afadanocfakfijdkpefjbicginnbmcji"]);
 if (typeof window !== 'undefined') {
   window.addEventListener('jobxapply:pongExtension', (e) => {
     if (e?.detail?.extensionId) {
