@@ -33,7 +33,7 @@ try {
 
 const FIELD_ALIASES = {
   fullname: ["fullname", "full name", "applicant name", "candidate name", "candidate's name", "your name", "full_name", "applicant_name", "cand_name", "complete name", "legal name", "legal full name", "first and last name", "first & last name", "name"],
-  firstname: ["first", "firstname", "given name", "first name", "fname", "first_name", "forename", "legal first name", "preferred first name"],
+  firstname: ["first", "firstname", "given name", "first name", "fname", "first_name", "forename", "legal first name", "preferred first name", "preferred name"],
   middlename: ["middle", "middlename", "middle name", "mname", "middle_name", "legal middle name"],
   lastname: ["last", "lastname", "surname", "family name", "last name", "lname", "last_name", "legal last name"],
   age: ["age", "current age", "age in years", "applicant age"],
@@ -1856,15 +1856,16 @@ function visibleApplicationControl(el) {
 function candidateApplicationControls() {
   const candidates = Array.from(document.querySelectorAll("input, textarea, select"))
     .filter(el => visibleApplicationControl(el) && (el.type === "file" || !isSensitiveOrBlockedInput(el)));
+  const jobContext = /\/(?:jobs?|careers?|apply|application|vacanc(?:y|ies)|positions?)(?:[/-]|$)/i.test(location.pathname) ||
+    Boolean(globalThis.JXAPortalSupport?.detect(location.href));
   const scopes = new Map();
   for (const el of candidates) {
-    const scope = el.form || el.closest('[role="form"]');
+    const scope = el.form || el.closest('[role="form"]') ||
+      (jobContext ? (el.closest('[data-testid*="application" i], [class*="application-form" i], main, [role="main"]') || document.body) : null);
     if (!scope) continue;
     if (!scopes.has(scope)) scopes.set(scope, []);
     scopes.get(scope).push(el);
   }
-  const jobContext = /\/(?:jobs?|careers?|apply|application|vacanc(?:y|ies)|positions?)(?:[/-]|$)/i.test(location.pathname) ||
-    Boolean(globalThis.JXAPortalSupport?.detect(location.href));
   const qualified = [];
   for (const [scope, controls] of scopes) {
     const keys = new Set(controls.filter(el => el.type !== "file")
@@ -1881,7 +1882,12 @@ function candidateApplicationControls() {
     }
   }
   // Multiple candidate forms are ambiguous, such as an application plus a talent-pool signup.
-  return qualified.length === 1 ? qualified[0] : [];
+  if (qualified.length === 1) return qualified[0];
+  if (qualified.length === 0 && jobContext && /\/application(?:\/|$|\?)/i.test(location.pathname) && candidates.length >= 2) {
+    const hasEmailOrFile = candidates.some(el => el.type === "email" || el.type === "file" || /email/i.test(`${el.name} ${el.id} ${el.placeholder} ${el.getAttribute("aria-label") || ""}`));
+    if (hasEmailOrFile) return candidates;
+  }
+  return [];
 }
 
 function educationDatePart(value, part) {
@@ -2425,14 +2431,23 @@ function injectFloatingQuickFill() {
   document.body.appendChild(pill);
 }
 
-// Initialize floating button when DOM is ready
+// Initialize floating button when DOM is ready (and retry on SPA route/tab changes)
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", () => {
     setTimeout(injectFloatingQuickFill, 1200);
+    setTimeout(injectFloatingQuickFill, 3200);
   });
 } else {
   setTimeout(injectFloatingQuickFill, 1200);
+  setTimeout(injectFloatingQuickFill, 3200);
 }
+window.addEventListener("popstate", () => setTimeout(injectFloatingQuickFill, 800));
+window.addEventListener("hashchange", () => setTimeout(injectFloatingQuickFill, 800));
+document.addEventListener("click", (e) => {
+  if (e.target?.closest?.("a, button, [role='tab']")) {
+    setTimeout(injectFloatingQuickFill, 1000);
+  }
+}, true);
 
 
 
