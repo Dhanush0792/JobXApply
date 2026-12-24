@@ -42,6 +42,19 @@
       const email = (userEmail || parseJwtEmail(token) || "").toLowerCase().trim();
       statusText.textContent = "Session verified. Checking profile...";
 
+      // Browser profile and onboarding flags are shared by the origin. Clear them
+      // before deciding where a different Google account should land.
+      const previousEmail = (localStorage.getItem("jxa_user_email") || "").toLowerCase().trim();
+      if (email && previousEmail && email !== previousEmail) {
+        [
+          "jxa_onboarding_done", "jxa_local_profile", "jxa_local_profiles", "jxa_local_state",
+          "jxa_profile_cache", "jxa_active_profile_id", "jxa_onboarding_goals", "jxa_user_name",
+          "jxa_applications", "jxa_tracker_pending", "jxa_tracker_dirty", "jxa_tracker_deleted"
+        ].forEach((key) => localStorage.removeItem(key));
+      }
+      // The server profile is authoritative for this account's onboarding state.
+      localStorage.removeItem("jxa_onboarding_done");
+
       localStorage.setItem("jxa_token", token);
       if (refreshToken) {
         localStorage.setItem("jxa_refresh_token", refreshToken);
@@ -71,11 +84,15 @@
           }
 
           const profile = stateData?.profile || {};
-          if (profile.onboardingCompleted) {
+          if (profile.onboardingCompleted === true) {
             localStorage.setItem("jxa_onboarding_done", "1");
+            isExistingUser = true;
+          } else if (Number(stateData.version || 0) > 0 && profile.fullName && String(profile.fullName).trim().length > 0) {
+            // Preserve legacy accounts that already have a saved profile but predate
+            // the explicit onboardingCompleted field.
+            isExistingUser = true;
           }
           if (profile.fullName && String(profile.fullName).trim().length > 0) {
-            isExistingUser = true;
             localStorage.setItem("jxa_local_profile", JSON.stringify(profile));
             localStorage.setItem("jxa_local_state", JSON.stringify(stateData));
           }
@@ -84,7 +101,7 @@
         console.warn("Backend sync check warning:", fetchErr);
       }
 
-      const onboardingDone = localStorage.getItem("jxa_onboarding_done") === "1";
+      const onboardingDone = isExistingUser;
       const urlParams = new URLSearchParams(window.location.search);
       const source = urlParams.get("source") || urlParams.get("origin") || "";
       if (source === "extension" && (isExistingUser || onboardingDone)) {
@@ -131,7 +148,7 @@
         return;
       }
 
-      if (isExistingUser) {
+      if (onboardingDone) {
         statusText.textContent = "Welcome back! Redirecting to dashboard...";
         sessionStorage.setItem("jxa_welcome_type", "back");
         window.location.replace("dashboard.html?welcome=back");
@@ -146,11 +163,7 @@
       }
     } catch (err) {
       console.error("Callback processing error:", err);
-      if (localStorage.getItem("jxa_onboarding_done") === "1") {
-        window.location.replace("profile-setup.html?onboarding=1");
-      } else {
-        window.location.replace("onboarding.html");
-      }
+      window.location.replace("onboarding.html");
     }
   }
 
