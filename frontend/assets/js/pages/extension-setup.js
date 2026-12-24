@@ -346,6 +346,9 @@ document.addEventListener("DOMContentLoaded", function () {
     dlBtn.classList.remove("jxa-btn-primary");
     dlBtn.classList.add("jxa-btn-secondary");
     edgeLink.parentNode.insertBefore(edgeLink, dlBtn);
+    if (typeof switchBrowserTab === "function") switchBrowserTab("edge");
+  } else if (/Chrome|Chromium/i.test(navigator.userAgent || "") && !/OPR|Brave/i.test(navigator.userAgent || "")) {
+    if (typeof switchBrowserTab === "function") switchBrowserTab("chrome");
   }
   document.addEventListener("click", function (e) {
     if (e.target && e.target.closest && e.target.closest("[data-download-ext]")) { downloadExtension(); return; }

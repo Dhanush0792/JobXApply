@@ -557,7 +557,7 @@
   <header class="jxa-hd">
     <div>
       <h1>Browser Extension</h1>
-      <p class="jxa-hd-sub">Install the desktop extension and pair it with your JobXApply account.</p>
+      <p class="jxa-hd-sub">Install it once, connect your account, and autofill job forms in seconds.</p>
     </div>
     <div class="jxa-hd-actions">
       <a href="extension-landing.html" class="jxa-btn-pill jxa-btn-secondary">Overview</a>
@@ -568,12 +568,12 @@
     </div>
   </header>
 
-  <section class="ext-bento" aria-label="Extension telemetry">
+  <section class="ext-bento" aria-label="Extension highlights">
     <div class="ext-stat">
       <div>
-        <div class="ext-stat__k">Package Build</div>
-        <div class="ext-stat__v">Manifest V3</div>
-        <div class="ext-stat__sub">Chrome, Edge and compatible Chromium browsers</div>
+        <div class="ext-stat__k">Step 1 · Install</div>
+        <div class="ext-stat__v">Edge &amp; Chromium</div>
+        <div class="ext-stat__sub">1-click on Edge Store; easy ZIP setup for Chrome &amp; Brave</div>
       </div>
       <div class="ext-stat__badge" style="background:#EDEBFF;color:#635BFF;">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
@@ -581,9 +581,9 @@
     </div>
     <div class="ext-stat">
       <div>
-        <div class="ext-stat__k">Portal Coverage</div>
-        <div class="ext-stat__v">Supported portals</div>
-        <div class="ext-stat__sub">Dedicated ATS maps + heuristic fallback</div>
+        <div class="ext-stat__k">Step 2 · Autofill</div>
+        <div class="ext-stat__v">Saves Typing Time</div>
+        <div class="ext-stat__sub">Fills your saved profile, links, and resume on job forms</div>
       </div>
       <div class="ext-stat__badge" style="background:#E3F7EA;color:#15BE53;">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
@@ -591,9 +591,9 @@
     </div>
     <div class="ext-stat">
       <div>
-        <div class="ext-stat__k">Safety Model</div>
-        <div class="ext-stat__v">Review Before Submit</div>
-        <div class="ext-stat__sub">Local AES-GCM profile vault, zero auto-submit</div>
+        <div class="ext-stat__k">Step 3 · Submit</div>
+        <div class="ext-stat__v">You Stay in Control</div>
+        <div class="ext-stat__sub">Review every answer first — JobXApply never auto-submits</div>
       </div>
       <div class="ext-stat__badge" style="background:#FFF0D9;color:#FF8A3D;">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -605,61 +605,100 @@
 
     <!-- Card 1: Installation Guide -->
     <div class="card">
-      <h2 class="card__title">1. Install Extension</h2>
+      <h2 class="card__title">1. Install the Extension</h2>
 
       <div class="browser-tabs" id="browser-tabs">
-        <button class="btab active" data-browser="chrome" >Chrome</button>
+        <button class="btab active" data-browser="edge" >Edge (Easiest)</button>
+        <button class="btab" data-browser="chrome" >Chrome</button>
         <button class="btab" data-browser="brave" >Brave</button>
-        <button class="btab" data-browser="edge" >Edge</button>
         <button class="btab" data-browser="opera" >Opera</button>
         <button class="btab" data-browser="perplexity" >Perplexity / Arc</button>
       </div>
 
-      <!-- Chrome steps -->
-      <div class="btab-panel active" id="panel-chrome">
+      <!-- Edge steps -->
+      <div class="btab-panel active" id="panel-edge">
         <div class="step-list">
           <div class="step">
             <div class="step__num">1</div>
             <div class="step__body">
-              <div class="step__title">Download Extension</div>
-              <div class="step__desc">Click "Download ZIP" above and save the package to your computer.</div>
-              <div class="step__action"><button class="dl-btn dl-btn--sm dl-btn--primary" data-download-ext="1">Download Now</button></div>
+              <div class="step__title">Open the Microsoft Edge Add-ons Page</div>
+              <div class="step__desc">Click the button below to install directly from the official Edge Store. No ZIP or unzipping needed.</div>
+              <div class="step__action">
+                <a class="dl-btn dl-btn--sm dl-btn--primary" href="https://microsoftedge.microsoft.com/addons/detail/jobxapply-autofill/afadanocfakfijdkpefjbicginnbmcji" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;">Install from Edge Store</a>
+              </div>
             </div>
           </div>
           <div class="step">
             <div class="step__num">2</div>
             <div class="step__body">
-              <div class="step__title">Extract the ZIP</div>
-              <div class="step__desc">Unzip the downloaded file into a folder you can remember (e.g. Desktop/jobxapply-ext).</div>
+              <div class="step__title">Click "Get" then "Add extension"</div>
+              <div class="step__desc">Edge will ask to confirm. Click <strong>Add extension</strong> and it installs right away.</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step__num done">✓</div>
+            <div class="step__body">
+              <div class="step__title">Pin It &amp; Connect Your Account</div>
+              <div class="step__desc">Click the puzzle icon in Edge's toolbar, pin <strong>JobXApply</strong>, then follow Step 2 on the right to connect.</div>
+            </div>
+          </div>
+        </div>
+        <details style="margin-top:14px;border:1px solid #E3E8EE;border-radius:10px;padding:10px 12px;background:#F8FAFC;">
+          <summary style="cursor:pointer;font-size:12.5px;font-weight:600;color:#33465C;">Prefer manual ZIP install instead?</summary>
+          <div style="margin-top:10px;font-size:12.5px;color:#425466;line-height:1.55;">
+            1. <button type="button" class="dl-btn dl-btn--sm dl-btn--primary" data-download-ext="1" style="margin:0 4px;">Download ZIP</button> and unzip the folder.<br>
+            2. Open <code>edge://extensions</code> in your address bar.<br>
+            3. Turn on <strong>Developer mode</strong> (bottom-left).<br>
+            4. Click <strong>Load unpacked</strong> and choose the unzipped folder containing <strong>manifest.json</strong>.
+          </div>
+        </details>
+      </div>
+
+      <!-- Chrome steps -->
+      <div class="btab-panel" id="panel-chrome">
+        <div class="step-list">
+          <div class="step">
+            <div class="step__num">1</div>
+            <div class="step__body">
+              <div class="step__title">Download the ZIP</div>
+              <div class="step__desc">Save the extension package to your computer.</div>
+              <div class="step__action"><button class="dl-btn dl-btn--sm dl-btn--primary" data-download-ext="1">Download ZIP</button></div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step__num">2</div>
+            <div class="step__body">
+              <div class="step__title">Unzip the Folder</div>
+              <div class="step__desc">Right-click the downloaded ZIP → <strong>Extract All</strong> into a folder you'll keep (for example, <code>Documents/JobXApply</code>).</div>
             </div>
           </div>
           <div class="step">
             <div class="step__num">3</div>
             <div class="step__body">
               <div class="step__title">Open Chrome Extensions</div>
-              <div class="step__desc">In Chrome's address bar, type and press Enter:</div>
+              <div class="step__desc">Paste this in your address bar and press Enter:</div>
               <div class="step__code">chrome://extensions</div>
             </div>
           </div>
           <div class="step">
             <div class="step__num">4</div>
             <div class="step__body">
-              <div class="step__title">Enable Developer Mode</div>
-              <div class="step__desc">Toggle "Developer mode" in the top-right corner of the Extensions page.</div>
+              <div class="step__title">Turn On Developer Mode</div>
+              <div class="step__desc">Flip the <strong>Developer mode</strong> switch in the top-right corner.</div>
             </div>
           </div>
           <div class="step">
             <div class="step__num">5</div>
             <div class="step__body">
-              <div class="step__title">Load Unpacked</div>
-              <div class="step__desc">Click "Load unpacked" and select the <strong>extracted extension folder</strong> (the one containing manifest.json).</div>
+              <div class="step__title">Load the Folder</div>
+              <div class="step__desc">Click <strong>Load unpacked</strong> and pick the unzipped folder that has <strong>manifest.json</strong> inside it.</div>
             </div>
           </div>
           <div class="step">
             <div class="step__num done">✓</div>
             <div class="step__body">
-              <div class="step__title">Pin &amp; Pair</div>
-              <div class="step__desc">Pin the JobXApply icon to your toolbar, then enter the pairing code on the right to link your profile.</div>
+              <div class="step__title">Pin &amp; Connect</div>
+              <div class="step__desc">Pin <strong>JobXApply</strong> in your toolbar (puzzle icon), then follow Step 2 on the right.</div>
             </div>
           </div>
         </div>
@@ -671,81 +710,38 @@
           <div class="step">
             <div class="step__num">1</div>
             <div class="step__body">
-              <div class="step__title">Download &amp; Extract</div>
-              <div class="step__desc">Download the extension ZIP and extract the archive to a convenient local folder.</div>
-              <div class="step__action"><button class="dl-btn dl-btn--sm dl-btn--primary" data-download-ext="1">Download Now</button></div>
+              <div class="step__title">Download &amp; Unzip</div>
+              <div class="step__desc">Save the ZIP file and extract it to a folder you'll keep.</div>
+              <div class="step__action"><button class="dl-btn dl-btn--sm dl-btn--primary" data-download-ext="1">Download ZIP</button></div>
             </div>
           </div>
           <div class="step">
             <div class="step__num">2</div>
             <div class="step__body">
               <div class="step__title">Open Brave Extensions</div>
-              <div class="step__desc">In Brave's address bar, open:</div>
+              <div class="step__desc">Paste this in your address bar and press Enter:</div>
               <div class="step__code">brave://extensions</div>
             </div>
           </div>
           <div class="step">
             <div class="step__num">3</div>
             <div class="step__body">
-              <div class="step__title">Enable Developer Mode</div>
-              <div class="step__desc">Toggle "Developer mode" in the top-right corner of Brave's extensions page.</div>
+              <div class="step__title">Turn On Developer Mode</div>
+              <div class="step__desc">Flip the <strong>Developer mode</strong> switch in the top-right corner.</div>
             </div>
           </div>
           <div class="step">
             <div class="step__num">4</div>
             <div class="step__body">
-              <div class="step__title">Load Unpacked</div>
-              <div class="step__desc">Click "Load unpacked" and select the extracted extension folder.</div>
+              <div class="step__title">Load the Folder</div>
+              <div class="step__desc">Click <strong>Load unpacked</strong> and select the unzipped folder containing <strong>manifest.json</strong>.</div>
             </div>
           </div>
           <div class="step">
             <div class="step__num done">✓</div>
             <div class="step__body">
-              <div class="step__title">Pin &amp; Pair</div>
-              <div class="step__desc">Click the puzzle icon in Brave's toolbar, pin JobXApply, and pair your profile.</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Edge steps -->
-      <div class="btab-panel" id="panel-edge">
-        <div class="step-list">
-          <div class="step">
-            <div class="step__num">1</div>
-            <div class="step__body">
-              <div class="step__title">Download Extension</div>
-              <div class="step__desc">Click "Download ZIP" and extract the folder.</div>
-              <div class="step__action"><button class="dl-btn dl-btn--sm dl-btn--primary" data-download-ext="1">Download Now</button></div>
-            </div>
-          </div>
-          <div class="step">
-            <div class="step__num">2</div>
-            <div class="step__body">
-              <div class="step__title">Open Edge Extensions</div>
-              <div class="step__desc">In Edge's address bar, type:</div>
-              <div class="step__code">edge://extensions</div>
-            </div>
-          </div>
-          <div class="step">
-            <div class="step__num">3</div>
-            <div class="step__body">
-              <div class="step__title">Enable Developer Mode</div>
-              <div class="step__desc">Toggle "Developer mode" in the lower-left side panel.</div>
-            </div>
-          </div>
-          <div class="step">
-            <div class="step__num">4</div>
-            <div class="step__body">
-              <div class="step__title">Load Unpacked</div>
-              <div class="step__desc">Click "Load unpacked" and select the extracted extension folder.</div>
-            </div>
-          </div>
-          <div class="step">
-            <div class="step__num done">✓</div>
-            <div class="step__body">
-              <div class="step__title">Pin &amp; Pair</div>
-              <div class="step__desc">Pin the JobXApply icon and enter the pairing code to link your profile.</div>
+              <div class="step__title">Pin &amp; Connect</div>
+              <div class="step__desc">Click the puzzle icon, pin <strong>JobXApply</strong>, and follow Step 2 on the right.</div>
             </div>
           </div>
         </div>
@@ -757,38 +753,38 @@
           <div class="step">
             <div class="step__num">1</div>
             <div class="step__body">
-              <div class="step__title">Download &amp; Extract</div>
-              <div class="step__desc">Download the extension ZIP and extract the archive to a local folder.</div>
-              <div class="step__action"><button class="dl-btn dl-btn--sm dl-btn--primary" data-download-ext="1">Download Now</button></div>
+              <div class="step__title">Download &amp; Unzip</div>
+              <div class="step__desc">Save the ZIP file and extract it to a folder you'll keep.</div>
+              <div class="step__action"><button class="dl-btn dl-btn--sm dl-btn--primary" data-download-ext="1">Download ZIP</button></div>
             </div>
           </div>
           <div class="step">
             <div class="step__num">2</div>
             <div class="step__body">
               <div class="step__title">Open Opera Extensions</div>
-              <div class="step__desc">In Opera's address bar, navigate to:</div>
+              <div class="step__desc">Paste this in your address bar and press Enter:</div>
               <div class="step__code">opera://extensions</div>
             </div>
           </div>
           <div class="step">
             <div class="step__num">3</div>
             <div class="step__body">
-              <div class="step__title">Enable Developer Mode</div>
-              <div class="step__desc">Toggle the "Developer mode" switch in the top-right corner.</div>
+              <div class="step__title">Turn On Developer Mode</div>
+              <div class="step__desc">Flip the <strong>Developer mode</strong> switch in the top-right corner.</div>
             </div>
           </div>
           <div class="step">
             <div class="step__num">4</div>
             <div class="step__body">
-              <div class="step__title">Load Unpacked</div>
-              <div class="step__desc">Click "Load unpacked" and select the extension folder containing manifest.json.</div>
+              <div class="step__title">Load the Folder</div>
+              <div class="step__desc">Click <strong>Load unpacked</strong> and select the unzipped folder containing <strong>manifest.json</strong>.</div>
             </div>
           </div>
           <div class="step">
             <div class="step__num done">✓</div>
             <div class="step__body">
-              <div class="step__title">Ready to Sync</div>
-              <div class="step__desc">Open the extension popup and input your pairing code.</div>
+              <div class="step__title">Pin &amp; Connect</div>
+              <div class="step__desc">Open the JobXApply popup and follow Step 2 on the right.</div>
             </div>
           </div>
         </div>
@@ -800,38 +796,31 @@
           <div class="step">
             <div class="step__num">1</div>
             <div class="step__body">
-              <div class="step__title">Download &amp; Extract</div>
-              <div class="step__desc">Save and extract the extension ZIP package locally.</div>
-              <div class="step__action"><button class="dl-btn dl-btn--sm dl-btn--primary" data-download-ext="1">Download Now</button></div>
+              <div class="step__title">Download &amp; Unzip</div>
+              <div class="step__desc">Save the ZIP file and extract it to a folder you'll keep.</div>
+              <div class="step__action"><button class="dl-btn dl-btn--sm dl-btn--primary" data-download-ext="1">Download ZIP</button></div>
             </div>
           </div>
           <div class="step">
             <div class="step__num">2</div>
             <div class="step__body">
-              <div class="step__title">Open Chromium Extensions</div>
-              <div class="step__desc">In Perplexity Comet, Arc, or Vivaldi, open the Extensions manager:</div>
+              <div class="step__title">Open Extensions</div>
+              <div class="step__desc">In Perplexity Comet, Arc, or Vivaldi, open:</div>
               <div class="step__code">chrome://extensions</div>
             </div>
           </div>
           <div class="step">
             <div class="step__num">3</div>
             <div class="step__body">
-              <div class="step__title">Developer Mode</div>
-              <div class="step__desc">Turn on Developer Mode and click "Load Unpacked".</div>
-            </div>
-          </div>
-          <div class="step">
-            <div class="step__num">4</div>
-            <div class="step__body">
-              <div class="step__title">Select Directory</div>
-              <div class="step__desc">Choose the unzipped folder containing manifest.json.</div>
+              <div class="step__title">Turn On Developer Mode</div>
+              <div class="step__desc">Switch on <strong>Developer mode</strong> and click <strong>Load unpacked</strong>.</div>
             </div>
           </div>
           <div class="step">
             <div class="step__num done">✓</div>
             <div class="step__body">
-              <div class="step__title">Complete Pairing</div>
-              <div class="step__desc">Pin the icon in your toolbar and enter the one-time pairing code.</div>
+              <div class="step__title">Select Folder &amp; Connect</div>
+              <div class="step__desc">Choose the unzipped folder containing <strong>manifest.json</strong>, then follow Step 2 on the right.</div>
             </div>
           </div>
         </div>
@@ -842,33 +831,39 @@
     <!-- Card 2: Pairing / Status -->
     <div class="pairing-card">
       <div class="pairing-card-head">
-        <h2>2. Pair With Your Profile</h2>
+        <h2>2. Connect Your Account</h2>
         <span class="ext-status disconnected" id="ext-status-badge">
           <span class="ext-dot"></span>
           <span id="ext-status-text">NOT CONNECTED</span>
         </span>
       </div>
 
+      <p style="font-size:13px;color:#425466;line-height:1.5;margin:0 0 12px;">
+        <strong>Fastest way:</strong> Click the JobXApply icon in your browser toolbar, then click <strong>Sign in with Google</strong>. Your profile syncs automatically.
+      </p>
+
+      <div style="font-size:11.5px;font-weight:600;color:#5F7089;text-transform:uppercase;letter-spacing:0.06em;margin:4px 0 8px;">Backup: Connect with a one-time code</div>
+
       <div class="pairing-card-box">
-        <div class="pairing-card-label">Active Pairing Code</div>
+        <div class="pairing-card-label">One-Time Pairing Code</div>
         <div id="pairing-code">No active code</div>
-        <div id="code-expiry">Generate a code to connect</div>
+        <div id="code-expiry">Click "New Code" if you need to pair manually</div>
       </div>
 
-      <div style="display:flex; gap:10px;">
-        <button class="pairing-btn-ghost" id="btn-regenerate-code" style="flex:1;">+ New Code</button>
-        <button class="pairing-btn-primary"  id="copy-btn" style="flex:1;">Copy Code</button>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="pairing-btn-ghost" id="btn-regenerate-code" style="flex:1;min-width:120px;">+ New Code</button>
+        <button class="pairing-btn-primary"  id="copy-btn" style="flex:1;min-width:120px;">Copy Code</button>
       </div>
 
       <div class="pairing-how">
         <div class="pairing-how-item"><span class="pairing-how-num">1</span><span>Open the <strong>JobXApply</strong> icon in your browser toolbar.</span></div>
-        <div class="pairing-how-item"><span class="pairing-how-num">2</span><span>Generate and copy the pairing code above, then paste it and click <strong>Connect</strong>.</span></div>
-        <div class="pairing-how-item"><span class="pairing-how-num">3</span><span>Use Sync profile to refresh your Career Profile after connecting.</span></div>
+        <div class="pairing-how-item"><span class="pairing-how-num">2</span><span>Expand <strong>Use a pairing code</strong>, paste the code above, and click <strong>Connect profile</strong>.</span></div>
+        <div class="pairing-how-item"><span class="pairing-how-num">3</span><span>Click <strong>Sync profile</strong> anytime you update your Career Profile.</span></div>
       </div>
 
       <div class="ext-status-row">
-        <div class="ext-status-label">Sync Encryption</div>
-        <span style="font-family:'Geist Mono',monospace;font-size:12px;color:#15803D;font-weight:600;">TLS 1.3 · Local Vault</span>
+        <div class="ext-status-label">Connection Security</div>
+        <span style="font-family:'Geist Mono',monospace;font-size:12px;color:#15803D;font-weight:600;">Encrypted · Local Vault</span>
       </div>
 
       <div class="ext-console-mini" id="console"></div>
@@ -877,6 +872,28 @@
   </div>
 
   <div class="setup-stack">
+
+    <!-- Card: How to Use It -->
+    <div class="card card--full">
+      <h2 class="card__title">3. How to Use It on Any Job Application</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:12px;">
+        <div style="border:1px solid #E3E8EE;border-radius:12px;padding:16px;background:#F8FAFC;">
+          <div style="font-family:'Geist Mono',monospace;font-size:11px;font-weight:700;color:#635BFF;margin-bottom:6px;">STEP 1</div>
+          <div style="font-size:14.5px;font-weight:700;color:#0A2540;margin-bottom:4px;">Open a job page</div>
+          <div style="font-size:13px;color:#425466;line-height:1.5;">Go to any supported job application form on desktop. You'll see the small JobXApply bar at the bottom.</div>
+        </div>
+        <div style="border:1px solid #E3E8EE;border-radius:12px;padding:16px;background:#F8FAFC;">
+          <div style="font-family:'Geist Mono',monospace;font-size:11px;font-weight:700;color:#635BFF;margin-bottom:6px;">STEP 2</div>
+          <div style="font-size:14.5px;font-weight:700;color:#0A2540;margin-bottom:4px;">Click Autofill</div>
+          <div style="font-size:13px;color:#425466;line-height:1.5;">Open the extension popup or side panel and click <strong>Prepare application</strong> to fill your details and attach a resume.</div>
+        </div>
+        <div style="border:1px solid #E3E8EE;border-radius:12px;padding:16px;background:#F8FAFC;">
+          <div style="font-family:'Geist Mono',monospace;font-size:11px;font-weight:700;color:#635BFF;margin-bottom:6px;">STEP 3</div>
+          <div style="font-size:14.5px;font-weight:700;color:#0A2540;margin-bottom:4px;">Review &amp; submit</div>
+          <div style="font-size:13px;color:#425466;line-height:1.5;">Check every filled field and answer any required questions yourself, then click Submit on the job site.</div>
+        </div>
+      </div>
+    </div>
 
     <!-- Card 3: Supported Portals (full width) -->
     <div class="card card--full">
