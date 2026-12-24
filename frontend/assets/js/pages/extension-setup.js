@@ -336,6 +336,17 @@ setTimeout(pingExtension, 200);
 setExtStatus(false);
 
 document.addEventListener("DOMContentLoaded", function () {
+  var isEdge = /\bEdg\//i.test(navigator.userAgent || "");
+  var edgeLink = document.getElementById("edge-store-link");
+  var dlBtn = document.getElementById("download-btn");
+  if (isEdge && edgeLink && dlBtn) {
+    edgeLink.textContent = "Install from Edge Store";
+    edgeLink.classList.remove("jxa-btn-secondary");
+    edgeLink.classList.add("jxa-btn-primary");
+    dlBtn.classList.remove("jxa-btn-primary");
+    dlBtn.classList.add("jxa-btn-secondary");
+    edgeLink.parentNode.insertBefore(edgeLink, dlBtn);
+  }
   document.addEventListener("click", function (e) {
     if (e.target && e.target.closest && e.target.closest("[data-download-ext]")) { downloadExtension(); return; }
     var btab = e.target && e.target.closest && e.target.closest(".btab[data-browser]");
