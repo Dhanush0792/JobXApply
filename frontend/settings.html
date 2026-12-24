@@ -12,7 +12,7 @@
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-<script src="shared-shell.js?v=checkout5"></script>
+<script src="shared-shell.js?v=checkout6"></script>
 
 <style>
 body.jxa-workspace {
@@ -561,6 +561,18 @@ body.jxa-workspace {
         </div>
         <a href="privacy-terms.html" class="btn-sm btn-sm-ghost" style="text-decoration:none;">View Policies</a>
       </div>
+      <div class="item-row" id="legal-acceptance-action">
+        <div style="width:100%;">
+          <div class="item-label">Required account confirmation</div>
+          <div class="item-sub">To use paid checkout, review the <a href="privacy-terms.html#tab-terms" target="_blank" rel="noopener">Terms of Service</a> and <a href="privacy-terms.html#tab-privacy" target="_blank" rel="noopener">Privacy Policy</a>, then confirm both and that you are 18 or older.</div>
+          <div style="display:flex;gap:16px;flex-wrap:wrap;margin:12px 0;">
+            <label><input type="checkbox" id="chk-settings-legal"> I accept the current Terms and Privacy Policy</label>
+            <label><input type="checkbox" id="chk-settings-age"> I confirm I am 18 or older</label>
+          </div>
+          <button type="button" class="btn-sm btn-sm-primary" id="btn-settings-legal-accept" disabled>Save required confirmation</button>
+          <span id="settings-legal-status" role="status" aria-live="polite" style="margin-left:10px;"></span>
+        </div>
+      </div>
       <div class="item-row">
         <div>
           <div class="item-label">Optional Usage Analytics</div>
@@ -643,7 +655,7 @@ body.jxa-workspace {
 
 <div class="toast-container" id="toast-container"></div>
 
-<script src="assets/js/pages/settings-2.js?v=fb4d25ac8b9d"></script>
+<script src="assets/js/pages/settings-2.js?v=legalaccept1"></script>
 <script src="assets/js/pages/marketing-preferences.js?v=1"></script>
 </body>
 </html>

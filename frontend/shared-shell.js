@@ -4189,7 +4189,7 @@ const JobXApplyCheckout = {
       if (!orderRes.ok || !orderData.ok || !orderData.order_id) {
         release();
         onState('failed', orderData.error || 'Unable to create order.');
-        onError(orderData.error || 'Unable to create payment order.');
+        onError(orderData.error || 'Unable to create payment order.', { code: orderData.code || null });
         return;
       }
 
@@ -4460,6 +4460,13 @@ const JobXApplyPaywall = {
           chkAccept.checked = chkAccept.disabled = dismiss.disabled = false;
           upBtn.disabled = true;
           stBox.textContent = errMsg;
+          if (meta.code === 'LEGAL_ACCEPTANCE_REQUIRED') {
+            stBox.append(document.createTextNode(' Review the current Terms and Privacy Policy, then confirm them and your 18+ eligibility in Settings before trying again.'));
+            const link = document.createElement('a');
+            link.href = 'settings.html#legal-acceptance-action';
+            link.textContent = 'Review and accept required policies';
+            stBox.append(document.createElement('br'), link);
+          }
           if (meta.recoverable) {
             chkAccept.parentElement.hidden = upBtn.hidden = true;
             const link = document.createElement('a');

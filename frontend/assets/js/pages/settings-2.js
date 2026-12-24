@@ -505,9 +505,48 @@ async function deleteAccountPermanently() {
   }
 }
 
+async function saveRequiredLegalAcceptance() {
+  const terms = document.getElementById('chk-settings-legal');
+  const age = document.getElementById('chk-settings-age');
+  const button = document.getElementById('btn-settings-legal-accept');
+  const status = document.getElementById('settings-legal-status');
+  if (!terms || !age || !button || !status) return;
+  if (!terms.checked || !age.checked) {
+    status.textContent = 'Review both linked policies and check both confirmations first.';
+    return;
+  }
+  const apiBase = (typeof SYNC_API !== 'undefined') ? SYNC_API : '/api';
+  const token = (typeof getAuthToken === 'function') ? getAuthToken() : (localStorage.getItem('jxa_token') || '');
+  if (!token) { status.textContent = 'Sign in again to save your confirmation.'; return; }
+  button.disabled = true;
+  status.textContent = 'Saving your confirmation…';
+  try {
+    const res = await fetch(`${apiBase}/legal/accept`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+      body: JSON.stringify({ acceptTerms: true, acceptPrivacy: true, ageConfirmed18Plus: true })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) throw new Error(data.error || 'Could not save your confirmation. Please try again.');
+    status.textContent = 'Confirmation saved. Return to your upgrade and try Pay again.';
+    await loadPrivacyConsentState();
+  } catch (err) {
+    status.textContent = err.message || 'Could not save your confirmation. Please try again.';
+  } finally {
+    button.disabled = false;
+  }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   loadSettings();
   loadPrivacyConsentState();
+  const button = document.getElementById('btn-settings-legal-accept');
+  const terms = document.getElementById('chk-settings-legal');
+  const age = document.getElementById('chk-settings-age');
+  const updateButton = () => { if (button) button.disabled = !(terms?.checked && age?.checked); };
+  terms?.addEventListener('change', updateButton);
+  age?.addEventListener('change', updateButton);
+  button?.addEventListener('click', saveRequiredLegalAcceptance);
 });
 
 
