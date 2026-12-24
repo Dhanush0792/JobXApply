@@ -3381,9 +3381,53 @@ async function routeRequest(req, res) {
       }
     }
 
+    if (remainingPath.endsWith("/reveal-email")) {
+      if (req.method !== "POST") return sendJson(res, 405, { ok: false, error: "Method not allowed" });
+      if (!["admin", "owner"].includes(activeUser.role)) {
+        return sendJson(res, 403, { ok: false, error: "Owner access required." });
+      }
+      const userId = remainingPath.substring(0, remainingPath.lastIndexOf("/reveal-email"));
+      if (!userId) return sendJson(res, 400, { ok: false, error: "User ID is required" });
+      let body = "{}";
+      try { body = await readBody(req, 4096); } catch (e) { return sendJson(res, 413, { ok: false, error: "Payload too large" }); }
+      let incoming;
+      try { incoming = JSON.parse(body || "{}"); } catch { return sendJson(res, 400, { ok: false, error: "Invalid JSON payload" }); }
+      const reason = String(incoming?.reason || req.headers["x-audit-reason"] || "").trim().slice(0, 300);
+      if (reason.length < 5) {
+        return sendJson(res, 400, { ok: false, error: "A short audit reason (at least 5 characters) is required to reveal an email." });
+      }
+      const target = await db.getUserById(userId);
+      if (!target) return sendJson(res, 404, { ok: false, error: "User not found" });
+      await db.recordAdminAuditLog({
+        adminUserId: activeUser.id,
+        adminEmail: activeUser.email,
+        action: "admin_user_email_revealed",
+        targetUserId: userId,
+        reason
+      });
+      await db.recordSecurityEvent({
+        eventType: "admin_pii_reveal",
+        severity: "warning",
+        actorId: activeUser.id,
+        targetId: userId,
+        summary: `Owner revealed email for account ${userId.slice(0, 8)}`
+      });
+      logAdminActivity(`Revealed email for user ${userId.slice(0, 8)} (audit logged)`);
+      res.setHeader("Cache-Control", "no-store");
+      return sendJson(res, 200, { ok: true, email: target.email || "", name: target.name || "" });
+    }
+
     if (req.method === "DELETE" && !remainingPath.includes("/")) {
       const userIdToDelete = remainingPath;
       if (!userIdToDelete) return sendJson(res, 400, { ok: false, error: "User ID is required" });
+      const confirmHeader = String(req.headers["x-confirm-delete"] || "").trim().toUpperCase();
+      if (confirmHeader !== "DELETE") {
+        return sendJson(res, 400, { ok: false, error: "Explicit confirmation required: send X-Confirm-Delete: DELETE header." });
+      }
+      const reason = String(req.headers["x-audit-reason"] || "").trim().slice(0, 300);
+      if (reason.length < 5) {
+        return sendJson(res, 400, { ok: false, error: "A short audit reason (at least 5 characters) is required to delete an account." });
+      }
       const target = await db.getUserById(userIdToDelete);
       if (!target) return sendJson(res, 404, { ok: false, error: "User not found" });
       if (isOwnerProtected(target, userIdToDelete)) {
@@ -3395,7 +3439,7 @@ async function routeRequest(req, res) {
         adminEmail: activeUser.email,
         action: "admin_user_deleted",
         targetUserId: userIdToDelete,
-        reason: "Deleted via Admin Console"
+        reason
       });
       await db.recordSecurityEvent({
         eventType: "account_deleted_by_admin",

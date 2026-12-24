@@ -119,13 +119,17 @@ async function inspectUserProfile(userId) {
   const suspend = document.getElementById('drawerSuspendBtn');
   const grantProBtn = document.getElementById('drawerGrantProBtn');
   const revokeProBtn = document.getElementById('drawerRevokeProBtn');
+  const revealEmailBtn = document.getElementById('drawerRevealEmailBtn');
+  const deleteBtn = document.getElementById('drawerDeleteBtn');
   const mailtoBtn = document.getElementById('drawerMailtoBtn');
   status.hidden = retry.hidden = true;
   if (mailtoBtn) mailtoBtn.hidden = true;
   revoke.disabled = suspend.disabled = true;
   if (grantProBtn) grantProBtn.disabled = true;
   if (revokeProBtn) revokeProBtn.disabled = true;
-  for (const el of [retry, revoke, suspend, grantProBtn, revokeProBtn]) if (el) el.onclick = null;
+  if (revealEmailBtn) revealEmailBtn.disabled = true;
+  if (deleteBtn) deleteBtn.disabled = true;
+  for (const el of [retry, revoke, suspend, grantProBtn, revokeProBtn, revealEmailBtn, deleteBtn]) if (el) el.onclick = null;
   document.getElementById('drawerAppsTitle').textContent = '03 // CONNECTION AND CONSENT';
   const backdrop = document.getElementById('userDrawerBackdrop');
   backdrop.classList.add('open');
@@ -167,6 +171,15 @@ async function inspectUserProfile(userId) {
       revokeProBtn.disabled = false;
       revokeProBtn.onclick = () => quickGrantAction(userId, 'revoke');
     }
+    if (revealEmailBtn) {
+      revealEmailBtn.disabled = false;
+      revealEmailBtn.onclick = () => revealUserEmail(userId);
+    }
+    if (deleteBtn) {
+      const protectedRole = ['admin', 'owner'].includes(u.role);
+      deleteBtn.disabled = protectedRole;
+      deleteBtn.onclick = protectedRole ? null : () => deleteUserAccount(userId);
+    }
     const suspBtn = suspend;
     revoke.disabled = suspend.disabled = false;
     if (u.status === 'suspended') {
@@ -195,6 +208,81 @@ function closeDrawer(e) {
   drawerRequest?.abort();
   drawerRequest = null;
   document.getElementById('userDrawerBackdrop').classList.remove('open');
+}
+
+async function revealUserEmail(userId) {
+  const reason = window.prompt('Reason for revealing this user\'s email (min 5 chars, audit logged):');
+  if (!reason || reason.trim().length < 5) {
+    if (reason !== null) showToast('Enter at least 5 characters for the audit reason.', 'error');
+    return;
+  }
+  try {
+    const res = await adminFetch(`/admin/users/${encodeURIComponent(userId)}/reveal-email`, {
+      method: 'POST',
+      body: JSON.stringify({ reason: reason.trim() })
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok || !out.ok) {
+      return showToast(out.error || 'Could not reveal email', 'error');
+    }
+    const email = out.email || '';
+    const box = document.getElementById('drawerContactBox');
+    if (box) {
+      box.textContent = email || 'No email on file';
+      if (email && navigator.clipboard?.writeText) {
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'btn btn-secondary btn-sm';
+        copyBtn.style.marginLeft = '8px';
+        copyBtn.textContent = 'Copy';
+        copyBtn.onclick = () => navigator.clipboard.writeText(email)
+          .then(() => showToast('Email copied', 'success'))
+          .catch(() => showToast('Copy blocked by browser', 'error'));
+        box.appendChild(copyBtn);
+      }
+    }
+    const mailtoBtn = document.getElementById('drawerMailtoBtn');
+    if (mailtoBtn && email) {
+      const subj = encodeURIComponent('JobXApply Account Update');
+      const body = encodeURIComponent('Hi ' + (out.name || 'there') + ',\n\nThanks for using JobXApply.\n\nBest,\nJobXApply Support');
+      mailtoBtn.href = `mailto:${encodeURIComponent(email)}?subject=${subj}&body=${body}`;
+      mailtoBtn.hidden = false;
+    }
+    showToast('Email revealed (audit logged)', 'info');
+  } catch (_) {
+    showToast('Network error', 'error');
+  }
+}
+
+async function deleteUserAccount(userId) {
+  const reason = window.prompt('Reason for permanently deleting this account (min 5 chars, audit logged):');
+  if (!reason || reason.trim().length < 5) {
+    if (reason !== null) showToast('Enter at least 5 characters for the audit reason.', 'error');
+    return;
+  }
+  const confirmWord = window.prompt('This permanently deletes the user account and profile data.\n\nType DELETE to confirm:');
+  if (confirmWord !== 'DELETE') {
+    showToast('Deletion cancelled.', 'info');
+    return;
+  }
+  try {
+    const res = await adminFetch(`/admin/users/${encodeURIComponent(userId)}`, {
+      method: 'DELETE',
+      headers: {
+        'X-Confirm-Delete': 'DELETE',
+        'X-Audit-Reason': reason.trim()
+      }
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok || !out.ok) {
+      return showToast(out.error || 'Could not delete account', 'error');
+    }
+    closeDrawer();
+    showToast('Account permanently deleted (audit logged)', 'success');
+    loadUsers();
+  } catch (_) {
+    showToast('Network error', 'error');
+  }
 }
 
 async function revokeUserSessions(userId, disconnectExtension = false) {
