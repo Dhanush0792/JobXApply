@@ -1069,9 +1069,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         const { jobxapplyToken } = await chrome.storage.local.get(["jobxapplyToken"]);
         if (!jobxapplyToken) return sendResponse({ ok: false, error: "Sign in to JobXApply first." });
         const role = typeof message.role === "string" ? message.role.trim().slice(0, 100) : "";
+        const pageMode = ["1", "2", "auto"].includes(String(message.pageMode || "")) ? String(message.pageMode) : "auto";
         const payload = role || message.baseline === true
-          ? { format: "pdf", templateId: message.templateId, ...(role ? { targetRole: role } : {}) }
-          : { mode: "targeted", format: "pdf", templateId: message.templateId, jdText: message.jdText, operationId: message.operationId };
+          ? { format: "pdf", templateId: message.templateId, pageMode, ...(role ? { targetRole: role } : {}) }
+          : { mode: "targeted", format: "pdf", templateId: message.templateId, pageMode, jdText: message.jdText, operationId: message.operationId };
         const response = await authenticatedFetch(`${SYNC_API}/resume/generate`, {
           method: "POST",
           headers: { "Content-Type": "application/json", "Authorization": `Bearer ${jobxapplyToken}` },

@@ -5025,6 +5025,10 @@ async function routeRequest(req, res) {
         targeted ? {} : payload.draft || payload.data || {},
         { templateId: resolvedTplId, designFamily: payload.designFamily, careerLevel: payload.careerLevel, targetRole: parsedJd?.jobTitle || payload.targetRole }
       );
+      const requestedPageMode = ["1", "2", "auto"].includes(String(payload.pageMode || "")) ? String(payload.pageMode) : null;
+      if (requestedPageMode) {
+        normalized.layout = { ...(normalized.layout || {}), pageMode: requestedPageMode };
+      }
       const validation = resumeEngine.validateNormalizedResume(normalized);
       if (targeted) {
         if (!validation.valid || validation.warnings.some(warning => warning.code === "EMPTY_CONTENT")) {

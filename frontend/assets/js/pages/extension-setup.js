@@ -307,7 +307,7 @@ function setExtStatus(connected) {
   const dot   = badge.querySelector('.ext-dot');
   if (connected) {
     badge.className = 'ext-status connected';
-    text.textContent = 'EXTENSION DETECTED';
+    text.textContent = 'EXTENSION INSTALLED';
     dot.classList.add('pulse');
   } else {
     badge.className = 'ext-status disconnected';

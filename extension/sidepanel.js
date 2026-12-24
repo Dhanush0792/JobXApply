@@ -611,6 +611,7 @@ async function prepareResume(mode, role = "", quick = false) {
   const job = page;
   const profile = activeProfile;
   const template = byId("spCopilotTemplate").value;
+  const pageMode = byId("spPageMode")?.value || "auto";
   if (!job?.tabId) return;
   const status = byId(quick ? "spQuickDocumentStatus" : "spAttachStatusBadge");
   const control = quick ? byId("spBuildTailoredBtn") : byId(mode === "download" ? "spResTabDownloadBtn" : "spPreviewPdfBtn");
@@ -619,7 +620,7 @@ async function prepareResume(mode, role = "", quick = false) {
   renderActions();
   status.textContent = "Preparing your PDF…";
   try {
-    const isCurrent = () => job === page && profile === activeProfile && template === byId("spCopilotTemplate").value;
+    const isCurrent = () => job === page && profile === activeProfile && template === byId("spCopilotTemplate").value && pageMode === (byId("spPageMode")?.value || "auto");
     const fit = job.description ? JDMatcher.matchKnownSkills(job.description, profile) : null;
     const defaultResume = !role && (!fit || (fit.matched.length === 0 && fit.missing.length >= 3));
     let pdf;
@@ -635,10 +636,10 @@ async function prepareResume(mode, role = "", quick = false) {
         pdf = { fileData: data, fileName: master.name || "Resume.pdf", tabId: job.tabId, url: job.url, isCurrent };
       } else {
         status.textContent = "No saved default PDF. Creating a resume from Career Profile…";
-        pdf = await prepareTargetedResume(job, "F01", isCurrent, "", true);
+        pdf = await prepareTargetedResume(job, "F01", isCurrent, "", true, pageMode);
       }
     } else {
-      pdf = await prepareTargetedResume(job, role ? "F01" : template, isCurrent, role);
+      pdf = await prepareTargetedResume(job, role ? "F01" : template, isCurrent, role, false, pageMode);
     }
     const documentName = role ? `${role} resume` : defaultResume ? "Default resume" : "Targeted resume";
     if (mode === "download") {
@@ -1140,5 +1141,14 @@ chrome.runtime.onMessage.addListener(message => {
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes.jobxapplyApplications) loadTrackerData().catch(() => {});
 });
+const pageModeSelect = byId("spPageMode");
+if (pageModeSelect) {
+  chrome.storage.local.get("jobxapplyResumePageMode").then(({ jobxapplyResumePageMode }) => {
+    if (["auto", "1", "2"].includes(jobxapplyResumePageMode)) pageModeSelect.value = jobxapplyResumePageMode;
+  }).catch(() => {});
+  pageModeSelect.addEventListener("change", () => {
+    chrome.storage.local.set({ jobxapplyResumePageMode: pageModeSelect.value }).catch(() => {});
+  });
+}
 Promise.all([refreshPage(), loadStoredProfiles(), loadTrackerData(), refreshPlan()])
   .catch(() => showToast("Could not load the workspace. Refresh and try again."));

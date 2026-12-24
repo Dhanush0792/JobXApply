@@ -9,10 +9,11 @@ async function activeTabForJob(job, role, baseline) {
   return tab;
 }
 
-export async function prepareTargetedResume(job, templateId, isCurrent, role = "", baseline = false) {
+export async function prepareTargetedResume(job, templateId, isCurrent, role = "", baseline = false, pageMode = "auto") {
   const tab = await activeTabForJob(job, role, baseline);
   if (!isCurrent()) throw new Error("The job, profile or template changed. Try again.");
-  const key = JSON.stringify([tab.id, tab.url, job.description, templateId, role, baseline]);
+  const normalizedPageMode = ["1", "2", "auto"].includes(String(pageMode)) ? String(pageMode) : "auto";
+  const key = JSON.stringify([tab.id, tab.url, job.description, templateId, role, baseline, normalizedPageMode]);
   if (prepared?.key === key && prepared.isCurrent()) return prepared;
   if (pending?.key === key && pending.isCurrent()) return pending.promise;
   const promise = (async () => {
@@ -22,6 +23,7 @@ export async function prepareTargetedResume(job, templateId, isCurrent, role = "
       jdText: job.description,
       role,
       baseline,
+      pageMode: normalizedPageMode,
       operationId: crypto.randomUUID()
     });
     if (!result?.ok) throw new Error(result?.error || "Resume generation failed.");

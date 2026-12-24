@@ -907,6 +907,7 @@ function computeAdaptiveLayout(normalized, tpl, layoutOverrides = null) {
   const professional = tpl.collection === "professional";
   const manualLayout = Boolean(ov.manualLayout);
   const densityMode = ["compact", "balanced", "comfortable"].includes(ov.density) ? ov.density : "balanced";
+  const pageMode = ["1", "2", "auto"].includes(String(ov.pageMode || "auto")) ? String(ov.pageMode || "auto") : "auto";
   const common = {
     fontFamily: ["sans", "serif"].includes(ov.fontFamily) ? ov.fontFamily : tpl.typography.fontFamily,
     nameSizePt: clampNum(ov.nameSizePt, 17, 24, professional ? 24 : 19),
@@ -920,6 +921,7 @@ function computeAdaptiveLayout(normalized, tpl, layoutOverrides = null) {
     accentColor: SAFE_ACCENT_PALETTE.has(ov.accentColor) ? ov.accentColor : tpl.headingColor,
     pageSize: ov.pageSize === "LETTER" ? "LETTER" : "A4",
     density: densityMode,
+    pageMode,
     autoFit: ov.autoFit !== false,
     manualLayout
   };
@@ -929,7 +931,7 @@ function computeAdaptiveLayout(normalized, tpl, layoutOverrides = null) {
     bodySizePt: clampNum(ov.bodySizePt, 9.5, 12, body),
     headingSizePt: clampNum(ov.headingSizePt, professional ? 10.5 : 11, 13, heading),
     lineHeight: clampNum(ov.lineHeight, 1.10, 1.45, line),
-    sectionSpacingPt: clampNum(ov.sectionSpacingPt, 6, 14, section),
+    sectionSpacingPt: clampNum(ov.sectionSpacingPt, 5, 14, section),
     entrySpacingPt: clampNum(ov.entrySpacingPt, professional ? 1 : 3, 9, entry),
     bulletGapPt: clampNum(ov.bulletGapPt, 0, 4, bullet),
     headingGapPt: clampNum(ov.headingGapPt, 3, 8, 4.5),
@@ -944,25 +946,41 @@ function computeAdaptiveLayout(normalized, tpl, layoutOverrides = null) {
   const moderate = professional ? [10.8, 10.5, 1.2222, 7, 2, 1.3] : [10.8, 12, 1.32, 10, 6, 2];
   const dense = professional ? [10.25, 10.5, 1.2, 7, 1, 0.8] : [10.25, 11.7, 1.25, 8, 4.5, 1];
   const compact = professional ? [9.8, 10.2, 1.15, 5.5, 1, 0.5] : [9.8, 11.0, 1.18, 6.5, 3.5, 0.5];
-  const tight = professional ? [9.15, 9.8, 1.12, 4.5, 0.5, 0.3] : [9.15, 10.2, 1.14, 5, 2.5, 0.3];
+  const tight = professional ? [9.5, 10.5, 1.12, 5, 1, 0.25] : [9.5, 11.2, 1.14, 5.5, 3, 0.25];
   const sparse = professional ? [11, 10.5, 1.28, 8, 3, 1.3] : [11.5, 13, 1.38, 12, 7, 2.5];
   const comfortable = [11, 12.2, 1.36, 11, 7, 2.5];
-  let chosen = measure(densityMode === "compact" ? dense : densityMode === "comfortable" ? comfortable : moderate);
+  let chosen = measure(
+    pageMode === "2" ? comfortable :
+      densityMode === "compact" ? dense :
+        densityMode === "comfortable" ? comfortable : moderate
+  );
   let densityClass = "moderate";
   const hasManualBreaks = Object.values(normalized.manualPageBreaks || {}).some(Boolean);
-  if (!manualLayout && common.autoFit) {
+  if (!manualLayout && pageMode === "1") {
+    for (const [preset, cls] of [[moderate, "moderate"], [dense, "dense"], [compact, "dense"], [tight, "dense"]]) {
+      const candidate = measure(preset);
+      chosen = candidate;
+      densityClass = cls;
+      if (candidate.flow.pages.length === 1) break;
+    }
+  } else if (!manualLayout && pageMode === "2") {
+    const comfy = measure(comfortable);
+    const mod = measure(moderate);
+    chosen = comfy.flow.pages.length <= 2 ? comfy : mod;
+    densityClass = chosen.flow.pages.length > 1 ? "multi-page" : "sparse";
+  } else if (!manualLayout && common.autoFit) {
     if (chosen.flow.pages.length === 1 && chosen.utilization < 0.43 && densityMode !== "compact") {
       const candidate = measure(sparse);
       if (candidate.flow.pages.length === 1) { chosen = candidate; densityClass = "sparse"; }
     } else if (chosen.flow.pages.length > 1) {
       const denser = measure(dense);
       const last = chosen.flow.pages[chosen.flow.pages.length - 1];
-      if (denser.flow.pages.length < chosen.flow.pages.length && (densityMode === "compact" || last.usedPt < 175)) {
+      if (denser.flow.pages.length < chosen.flow.pages.length && (densityMode === "compact" || last.usedPt < 240)) {
         chosen = denser;
         densityClass = "dense";
       }
       const trailing = chosen.flow.pages[chosen.flow.pages.length - 1];
-      if (chosen.flow.pages.length > 1 && !hasManualBreaks && (densityMode === "compact" || trailing.usedPt < 175)) {
+      if (chosen.flow.pages.length > 1 && !hasManualBreaks && (densityMode === "compact" || trailing.usedPt < 200)) {
         const tighter = measure(compact);
         if (tighter.flow.pages.length < chosen.flow.pages.length) { chosen = tighter; densityClass = "dense"; }
       }

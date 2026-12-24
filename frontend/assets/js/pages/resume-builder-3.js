@@ -283,6 +283,7 @@
       const ruleVal = document.getElementById("lay-rule")?.value;
       return {
         density: document.getElementById("lay-density")?.value || "balanced",
+        pageMode: document.getElementById("lay-pagemode")?.value || "auto",
         fontFamily: document.getElementById("lay-font")?.value || undefined,
         pageSize: document.getElementById("lay-pagesize")?.value || "A4",
         headerAlign: document.getElementById("lay-align")?.value || undefined,
@@ -324,6 +325,7 @@
         const el = document.getElementById(id); if (el) el.value = "";
       });
       if (document.getElementById("lay-density")) document.getElementById("lay-density").value = "balanced";
+      if (document.getElementById("lay-pagemode")) document.getElementById("lay-pagemode").value = "auto";
       if (document.getElementById("lay-pagesize")) document.getElementById("lay-pagesize").value = "A4";
       if (document.getElementById("lay-bullet")) document.getElementById("lay-bullet").value = "disc";
       if (document.getElementById("lay-manual")) document.getElementById("lay-manual").checked = false;
@@ -1810,7 +1812,7 @@ document.addEventListener("DOMContentLoaded", function () {
   bindId("res-template-id", "change", onEditorTemplateChange);
   bindId("res-experience-level", "change", onEditorCareerChange);
 
-  ["lay-manual", "lay-density", "lay-font", "lay-pagesize", "lay-align"].forEach(function (id) {
+  ["lay-manual", "lay-density", "lay-pagemode", "lay-font", "lay-pagesize", "lay-align"].forEach(function (id) {
     bindId(id, "change", function () { onLayoutSettingChange(); });
   });
   ["lay-namesize", "lay-bodysize", "lay-headsize", "lay-lineheight", "lay-margin", "lay-secgap", "lay-entgap", "lay-bullet", "lay-accent", "lay-rule"].forEach(function (id) {
