@@ -4017,6 +4017,106 @@ async function routeRequest(req, res) {
     return sendJson(res, 200, { ok: true, ...stream });
   }
 
+  // ── TRACKED CAMPAIGN LINKS (Generator + Real Click/Signup Attribution) ──
+  const sanitizeUtmToken = val => String(val || "").trim().toLowerCase().replace(/[^a-z0-9_.-]/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 64);
+  const ALLOWED_LINK_DESTS = new Set(["/", "/resume-builder.html", "/ats-checker.html", "/cover-letter.html", "/salary-calculator.html", "/extension-landing.html", "/pricing.html"]);
+  const SITE_BASE_URL = "https://jobxapply.netlify.app";
+
+  if (req.method === "GET" && urlObj.pathname === "/api/admin/links") {
+    try {
+      const saved = await db.getPlatformConfig("tracked_links").catch(() => null);
+      const links = Array.isArray(saved?.value?.links) ? saved.value.links : [];
+      const [eventsRes, acqData] = await Promise.all([
+        db.getAdminDashboardSourceData({ since: 0 }).catch(() => ({ events: [] })),
+        db.getAcquisitionReport({ range: "all", environment: planCatalog.getPaymentEnvironment(process.env.RAZORPAY_KEY_ID) === "live" ? "live" : "test" }).catch(() => null)
+      ]);
+      const viewEvents = (eventsRes.events || []).filter(e => {
+        const n = String(e.eventName || e.event_name || "");
+        return n === "page_view" || n === "landing_page_view";
+      });
+      const acqRows = Array.isArray(acqData?.users) ? acqData.users : [];
+      const enriched = links.map(link => {
+        const src = String(link.source || "").toLowerCase();
+        const cmp = String(link.campaign || "").toLowerCase();
+        const clicks = viewEvents.filter(e => {
+          const m = e.metadata || {};
+          const mSrc = String(m.utmSource || "").toLowerCase();
+          const mCmp = String(m.utmCampaign || "").toLowerCase();
+          return mSrc === src && (!cmp || mCmp === cmp);
+        }).length;
+        let signups = 0;
+        if (acqRows.length) {
+          signups = acqRows.filter(u => {
+            const uSrc = String(u.utmSource || u.utm_source || "").toLowerCase();
+            const uCmp = String(u.utmCampaign || u.utm_campaign || "").toLowerCase();
+            return uSrc === src && (!cmp || uCmp === cmp);
+          }).length;
+        } else if (Array.isArray(acqData?.campaigns)) {
+          const hit = acqData.campaigns.find(c => String(c.utmSource || c.source || "").toLowerCase() === src && (!cmp || String(c.utmCampaign || c.campaign || "").toLowerCase() === cmp));
+          if (hit) signups = Number(hit.registrations || hit.signups || hit.count || 0);
+        }
+        const convRatePct = clicks > 0 ? Math.round((signups / clicks) * 1000) / 10 : null;
+        return { ...link, clicks, signups, convRatePct };
+      });
+      return sendJson(res, 200, { ok: true, links: enriched });
+    } catch (err) {
+      console.error("[ADMIN_LINKS_GET_ERROR]", err?.code || "ERR", err?.message || err);
+      return sendJson(res, 500, { ok: false, error: "Could not load tracked links" });
+    }
+  }
+
+  if (req.method === "POST" && urlObj.pathname === "/api/admin/links") {
+    try {
+      const body = JSON.parse(await readBody(req, 8192) || "{}");
+      const label = String(body.label || "").trim().slice(0, 80);
+      const source = sanitizeUtmToken(body.source);
+      const medium = sanitizeUtmToken(body.medium || "outreach") || "outreach";
+      const campaign = sanitizeUtmToken(body.campaign || "launch");
+      const rawDest = String(body.destPath || "/").trim();
+      const destPath = ALLOWED_LINK_DESTS.has(rawDest) ? rawDest : "/";
+      if (!label || !source) {
+        return sendJson(res, 400, { ok: false, error: "Label and source (utm_source) are required." });
+      }
+      const qs = new URLSearchParams({ utm_source: source, utm_medium: medium });
+      if (campaign) qs.set("utm_campaign", campaign);
+      const url = `${SITE_BASE_URL}${destPath}?${qs.toString()}`;
+      const saved = await db.getPlatformConfig("tracked_links").catch(() => null);
+      const existing = Array.isArray(saved?.value?.links) ? saved.value.links : [];
+      const link = {
+        id: "lnk_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        label,
+        source,
+        medium,
+        campaign,
+        destPath,
+        url,
+        createdAt: Date.now()
+      };
+      const next = [link, ...existing].slice(0, 200);
+      await db.savePlatformConfig("tracked_links", { links: next }, activeUser.id, `Created tracked link: ${label}`);
+      return sendJson(res, 201, { ok: true, link: { ...link, clicks: 0, signups: 0, convRatePct: null } });
+    } catch (err) {
+      console.error("[ADMIN_LINKS_POST_ERROR]", err?.code || "ERR", err?.message || err);
+      return sendJson(res, err instanceof SyntaxError ? 400 : 500, { ok: false, error: "Could not save tracked link" });
+    }
+  }
+
+  const linkDeleteMatch = urlObj.pathname.match(/^\/api\/admin\/links\/(lnk_[a-z0-9]+)$/i);
+  if (req.method === "DELETE" && linkDeleteMatch) {
+    try {
+      const targetId = linkDeleteMatch[1];
+      const saved = await db.getPlatformConfig("tracked_links").catch(() => null);
+      const existing = Array.isArray(saved?.value?.links) ? saved.value.links : [];
+      const next = existing.filter(l => l.id !== targetId);
+      if (next.length === existing.length) return sendJson(res, 404, { ok: false, error: "Link not found" });
+      await db.savePlatformConfig("tracked_links", { links: next }, activeUser.id, `Deleted tracked link: ${targetId}`);
+      return sendJson(res, 200, { ok: true, deletedId: targetId });
+    } catch (err) {
+      console.error("[ADMIN_LINKS_DELETE_ERROR]", err?.code || "ERR", err?.message || err);
+      return sendJson(res, 500, { ok: false, error: "Could not delete tracked link" });
+    }
+  }
+
   if (req.method === "GET" && urlObj.pathname === "/api/admin/overview") {
     const fromMs = urlObj.searchParams.get("from") ? Number(urlObj.searchParams.get("from")) : null;
     const toMs = urlObj.searchParams.get("to") ? Number(urlObj.searchParams.get("to")) : null;

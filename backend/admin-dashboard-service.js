@@ -66,6 +66,18 @@ function sanitizeEngagementMetadata(eventName, rawMeta = {}) {
   if (meta.browser !== undefined && typeof meta.browser === "string") {
     out.browser = meta.browser.replace(/[^a-zA-Z0-9_.-]/g, "").slice(0, 32);
   }
+  if (meta.utmSource !== undefined && typeof meta.utmSource === "string") {
+    const cleaned = meta.utmSource.toLowerCase().replace(/[^a-z0-9_.-]/g, "").slice(0, 64);
+    if (cleaned) out.utmSource = cleaned;
+  }
+  if (meta.utmMedium !== undefined && typeof meta.utmMedium === "string") {
+    const cleaned = meta.utmMedium.toLowerCase().replace(/[^a-z0-9_.-]/g, "").slice(0, 64);
+    if (cleaned) out.utmMedium = cleaned;
+  }
+  if (meta.utmCampaign !== undefined && typeof meta.utmCampaign === "string") {
+    const cleaned = meta.utmCampaign.toLowerCase().replace(/[^a-z0-9_.-]/g, "").slice(0, 64);
+    if (cleaned) out.utmCampaign = cleaned;
+  }
   if (eventName === "page_engagement") {
     const rawMs = Number(meta.activeMs);
     out.activeMs = Number.isFinite(rawMs) ? Math.max(0, Math.min(Math.round(rawMs), MAX_ACTIVE_MS_PER_FLUSH)) : 0;

@@ -224,11 +224,21 @@
       } catch (e) {}
 
       var isLanding = path === '/' || path === '/index.html';
-      this.sendBackendEvent(isLanding ? 'landing_page_view' : 'page_view', {
+      var utmPayload = {};
+      try {
+        var sp = new URLSearchParams(window.location.search || '');
+        var uSrc = (sp.get('utm_source') || '').toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 64);
+        var uMed = (sp.get('utm_medium') || '').toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 64);
+        var uCmp = (sp.get('utm_campaign') || '').toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 64);
+        if (uSrc) utmPayload.utmSource = uSrc;
+        if (uMed) utmPayload.utmMedium = uMed;
+        if (uCmp) utmPayload.utmCampaign = uCmp;
+      } catch (e) {}
+      this.sendBackendEvent(isLanding ? 'landing_page_view' : 'page_view', Object.assign({
         path: path,
         referrerHost: refHost || 'direct',
         sessionRef: this.sessionId || undefined
-      });
+      }, utmPayload));
 
       if (this.ga4Id && Array.isArray(window.dataLayer)) {
         window.dataLayer.push({

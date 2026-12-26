@@ -128,3 +128,148 @@ document.getElementById('btn-export-csv').addEventListener('click', async () => 
     showToast(err.message, 'error');
   }
 });
+
+// ── Tracked Campaign Links (Generator + Visits/Signups Conversion Table) ──
+async function loadTrackedLinks() {
+  const tbody = document.getElementById('tracked-links-tbody');
+  const statusEl = document.getElementById('tracked-links-status');
+  if (!tbody) return;
+  try {
+    const res = await adminFetch('/admin/links');
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.error || 'Failed to load links');
+    const links = Array.isArray(data.links) ? data.links : [];
+    tbody.innerHTML = '';
+    if (!links.length) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 7;
+      td.className = 'empty-state';
+      td.textContent = 'No tracked links yet. Create one above to start tracking visits and signups.';
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      if (statusEl) statusEl.textContent = '';
+      return;
+    }
+    links.forEach(link => {
+      const tr = document.createElement('tr');
+
+      const tdLabel = document.createElement('td');
+      tdLabel.style.fontWeight = '600';
+      tdLabel.textContent = link.label || '';
+      tr.appendChild(tdLabel);
+
+      const tdMeta = document.createElement('td');
+      tdMeta.textContent = `${link.source} / ${link.medium}${link.campaign ? ' / ' + link.campaign : ''}`;
+      tr.appendChild(tdMeta);
+
+      const tdUrl = document.createElement('td');
+      const code = document.createElement('code');
+      code.style.cssText = 'font-size:11px;word-break:break-all;';
+      code.textContent = link.url || '';
+      tdUrl.appendChild(code);
+      tr.appendChild(tdUrl);
+
+      const tdClicks = document.createElement('td');
+      tdClicks.textContent = String(Number(link.clicks || 0));
+      tr.appendChild(tdClicks);
+
+      const tdSignups = document.createElement('td');
+      tdSignups.style.fontWeight = '600';
+      tdSignups.textContent = String(Number(link.signups || 0));
+      tr.appendChild(tdSignups);
+
+      const tdConv = document.createElement('td');
+      tdConv.textContent = link.convRatePct === null || link.convRatePct === undefined ? '-' : `${link.convRatePct}%`;
+      tr.appendChild(tdConv);
+
+      const tdAct = document.createElement('td');
+      tdAct.style.cssText = 'display:flex;gap:6px;white-space:nowrap;';
+
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className = 'btn btn-secondary btn-sm';
+      copyBtn.textContent = 'Copy';
+      copyBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(link.url || '');
+          showToast('Link copied', 'success');
+        } catch (_) {
+          showToast('Copy failed — select URL manually', 'error');
+        }
+      });
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn btn-secondary btn-sm';
+      delBtn.style.color = '#DC2626';
+      delBtn.textContent = 'Delete';
+      delBtn.addEventListener('click', async () => {
+        if (!confirm(`Delete tracked link "${link.label}"?`)) return;
+        try {
+          const r = await adminFetch(`/admin/links/${encodeURIComponent(link.id)}`, { method: 'DELETE' });
+          const d = await r.json();
+          if (!r.ok || !d.ok) throw new Error(d.error || 'Delete failed');
+          showToast('Tracked link deleted', 'success');
+          loadTrackedLinks();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+
+      tdAct.appendChild(copyBtn);
+      tdAct.appendChild(delBtn);
+      tr.appendChild(tdAct);
+      tbody.appendChild(tr);
+    });
+    if (statusEl) statusEl.textContent = `${links.length} tracked link(s). Visits count consented page views carrying each UTM tag; signups come from acquisition records.`;
+  } catch (err) {
+    tbody.innerHTML = '';
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 7;
+    td.className = 'empty-state';
+    td.textContent = 'Could not load tracked links. Use Refresh Links to retry.';
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+    if (statusEl) statusEl.textContent = err.message;
+  }
+}
+
+const linkForm = document.getElementById('tracked-link-form');
+if (linkForm) {
+  linkForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = document.getElementById('btn-create-link');
+    const label = document.getElementById('tl-label').value.trim();
+    const source = document.getElementById('tl-source').value.trim();
+    const medium = document.getElementById('tl-medium').value.trim() || 'outreach';
+    const campaign = document.getElementById('tl-campaign').value.trim() || 'launch';
+    const destPath = document.getElementById('tl-dest').value || '/';
+    if (!label || !source) return;
+    if (btn) btn.disabled = true;
+    try {
+      const res = await adminFetch('/admin/links', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ label, source, medium, campaign, destPath })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || 'Could not create link');
+      try { await navigator.clipboard.writeText(data.link.url); } catch (_) {}
+      document.getElementById('tl-label').value = '';
+      document.getElementById('tl-source').value = '';
+      showToast('Tracked link created and copied', 'success');
+      loadTrackedLinks();
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  });
+}
+
+const refreshLinksBtn = document.getElementById('btn-refresh-links');
+if (refreshLinksBtn) refreshLinksBtn.addEventListener('click', loadTrackedLinks);
+document.addEventListener('DOMContentLoaded', loadTrackedLinks);
+if (document.readyState !== 'loading') loadTrackedLinks();
