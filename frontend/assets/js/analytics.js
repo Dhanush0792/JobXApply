@@ -287,10 +287,25 @@
       var map = {
         'ats-checker': 'ats_checker_used',
         'resume-builder': 'resume_builder_used',
-        'cover-letter': 'cover_letter_tool_used'
+        'cover-letter': 'cover_letter_tool_used',
+        'salary-calculator': 'salary_calculator_used',
+        'gov-resizer': 'gov_resizer_used',
+        'bg-remover': 'bg_remover_used',
+        'doc-resizer': 'doc_resizer_used',
+        'exam-studio': 'exam_studio_used',
+        'cgpa-converter': 'cgpa_converter_used',
+        'autofill-lab': 'autofill_lab_used',
+        'tracker': 'tracker_used',
+        'compare': 'compare_page_used'
       };
       if (map[toolName]) {
         this.sendBackendEvent(map[toolName], { featureKey: toolName });
+      }
+      if (this.ga4Id && typeof window.gtag === 'function' && toolName) {
+        window.gtag('event', 'tool_use', {
+          tool_name: String(toolName).slice(0, 64),
+          tool_detail: detail ? String(detail).slice(0, 120) : undefined
+        });
       }
       this.dispatch('tool_interaction', {
         tool: toolName,

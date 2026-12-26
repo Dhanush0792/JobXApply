@@ -1,5 +1,12 @@
 # Work log
 
+## 2026-12-26 — Reverse-engineer marketing, comparison hub, portal & free student SEO pages
+
+- Analyzed public growth/SEO/PLG engines of Simplify, Jobscan, Huntr, Teal, Naukri, LinkedIn, and Indeed, and documented the landscape teardown, simulated Marketing Council, ethical psychology hooks, and 4 zero-cost Marketing Loops in `docs/marketing/REVERSE_ENGINEER_AND_LOOPS_PLAYBOOK.md`.
+- Added `frontend/compare.html` targeting high-intent comparison/alternative keywords with `WebPage` + `FAQPage` JSON-LD and disabled-checkout honesty.
+- Added 3 portal-specific SEO landing pages (`frontend/autofill-workday.html`, `frontend/autofill-greenhouse.html`, `frontend/autofill-naukri.html`) plus 3 free-keyword student/fresher pages (`frontend/btech-fresher-kit.html`, `frontend/internships-application-guide.html`, `frontend/autofill-internshala.html`).
+- Fixed two conversion-tracking bugs: persisted `utm_term` in `frontend/assets/js/attribution.js` and expanded `trackToolUse()` in `frontend/assets/js/analytics.js` to cover all 12 tool/hub keys with consented `gtag('event', 'tool_use', ...)` emission.
+- Wired cross-tool discovery across `frontend/portals.html`, `frontend/tools.html`, `frontend/sitemap.xml` (43 URLs), `frontend/llms.txt`, and `frontend/llms-full.txt`.
 ## 2026-12-22 — Zero-storage tailored feedback & invite prompt on tools/articles
 
 - Added `frontend/assets/js/engagement-prompt.js` — non-blocking, zero-storage (`localStorage`/cookie-free) slide-up prompt that fires only after real user value (download, PDF build, copy, 14s tool interaction, or scrolling past 55% of an article).

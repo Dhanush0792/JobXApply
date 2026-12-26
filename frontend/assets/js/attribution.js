@@ -64,7 +64,7 @@
       const utmTerm = sanitizeVal(params.get("utm_term"), 80);
       const referrerDomain = extractExternalReferrerDomain(typeof document !== "undefined" ? document.referrer : "");
 
-      if (!utmSource && !utmMedium && !utmCampaign && !utmContent && !referrerDomain) {
+      if (!utmSource && !utmMedium && !utmCampaign && !utmContent && !utmTerm && !referrerDomain) {
         return null;
       }
       const record = {
@@ -72,6 +72,7 @@
         utmMedium,
         utmCampaign,
         utmContent,
+        utmTerm,
         referrerDomain,
         capturedAt: Date.now()
       };

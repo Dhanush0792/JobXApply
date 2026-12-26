@@ -28,8 +28,15 @@ Free includes unlimited basic autofill and application tracking. The current cat
 - Features: https://jobxapply.netlify.app/features.html
 - Extension: https://jobxapply.netlify.app/extension-landing.html
 - Portal directory: https://jobxapply.netlify.app/portals.html
+- Workday autofill guide: https://jobxapply.netlify.app/autofill-workday.html
+- Greenhouse autofill guide: https://jobxapply.netlify.app/autofill-greenhouse.html
+- Naukri autofill guide: https://jobxapply.netlify.app/autofill-naukri.html
+- Free Internshala helper: https://jobxapply.netlify.app/autofill-internshala.html
+- Free BTech fresher kit: https://jobxapply.netlify.app/btech-fresher-kit.html
+- Free internship guide & tracker: https://jobxapply.netlify.app/internships-application-guide.html
 - ATS Checker: https://jobxapply.netlify.app/ats-checker.html
 - Pricing: https://jobxapply.netlify.app/pricing.html
+- Comparison (vs Simplify, Jobscan, Huntr, Teal): https://jobxapply.netlify.app/compare.html
 - Privacy and terms: https://jobxapply.netlify.app/privacy-terms.html
 - Support: https://jobxapply.netlify.app/contact.html
 
