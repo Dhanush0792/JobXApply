@@ -3167,7 +3167,7 @@ async function routeRequest(req, res) {
       }
     }
     if (!global.__adminReadCache) global.__adminReadCache = new Map();
-    const skipAdminCache = urlObj.pathname === "/api/admin/session" || urlObj.pathname.startsWith("/api/admin/users") || urlObj.pathname === "/api/admin/exports" || urlObj.pathname === "/api/admin/database/backup" || urlObj.pathname === "/api/admin/system/health";
+    const skipAdminCache = urlObj.pathname === "/api/admin/session" || /^\/api\/admin\/users\/[^/]+\/profile$/.test(urlObj.pathname) || urlObj.pathname === "/api/admin/exports" || urlObj.pathname === "/api/admin/database/backup" || urlObj.pathname === "/api/admin/system/health";
     if (req.method !== "GET" && req.method !== "HEAD") {
       global.__adminReadCache.clear();
     } else if (req.method === "GET" && !skipAdminCache && urlObj.pathname !== "/api/admin/marketing") {
