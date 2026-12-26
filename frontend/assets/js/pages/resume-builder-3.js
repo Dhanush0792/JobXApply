@@ -1506,6 +1506,13 @@
       const container = document.querySelector(".preview-container");
       const sheet = document.getElementById("live-preview-sheet");
       if (!container || !sheet) return;
+      if (userZoomScale === null && window.innerWidth <= 1000) {
+        sheet.style.zoom = "1";
+        sheet.style.margin = "0 auto";
+        const zd = document.getElementById("zoom-display");
+        if (zd) zd.textContent = "Fit";
+        return;
+      }
       const availW = Math.max(1, container.clientWidth - 32);
       const autoScale = Math.min(1.0, Math.floor((availW / sheet.offsetWidth) * 100) / 100);
       if (container.clientWidth && sheet.offsetWidth) applyZoom(userZoomScale ?? autoScale, sheet);

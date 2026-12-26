@@ -127,6 +127,11 @@
   .jxa-workspace #cl-workspace-grid #preview-card { position: static; }
   .jxa-workspace #resume-builder-app .sticky-preview,
   .jxa-workspace #cl-workspace-grid #preview-card { max-height: none; }
+  .jxa-workspace #resume-builder-app .preview-toolbar { flex-wrap: wrap !important; gap: 8px !important; padding: 10px 12px !important; justify-content: space-between; }
+  .jxa-workspace #resume-builder-app .preview-toolbar > * { flex-wrap: wrap; max-width: 100%; }
+  .jxa-workspace #resume-builder-app .preview-container { width: 100% !important; max-width: 100% !important; padding: 12px !important; overflow-x: auto !important; box-sizing: border-box !important; }
+  .jxa-workspace #resume-builder-app #live-preview-sheet { width: 100% !important; max-width: 100% !important; min-width: 0 !important; margin: 0 auto !important; padding: 0 !important; zoom: 1 !important; }
+  .jxa-workspace #resume-builder-app #live-preview-sheet canvas { width: 100% !important; max-width: 100% !important; height: auto !important; margin: 0 auto 14px !important; }
   .jxa-workspace #resume-intake-screen { flex-direction: column; }
   .jxa-workspace #resume-intake-screen > * { width: 100%; }
 }

@@ -371,6 +371,30 @@ body.jxa-sidebar-mobile-open .jxa-ws-backdrop { display: block; }
   gap: 16px; flex-wrap: wrap;
   margin: 14px 0 22px;
 }
+/* Override claude-nav.js sticky .jxa-hd navbar rules when used as an in-page workspace header */
+body.jxa-workspace .jxa-hd,
+body.jxa-workspace .hd-ref,
+.jxa-main > header.jxa-hd {
+  position: static !important;
+  top: auto !important;
+  z-index: auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+@media (max-width: 720px) {
+  body.jxa-workspace .jxa-hd,
+  .jxa-main > header.jxa-hd {
+    flex-direction: column;
+    align-items: flex-start !important;
+    gap: 10px;
+    margin: 10px 0 16px;
+  }
+}
 .jxa-hd h1, body.jxa-workspace .jxa-hd h1 {
   font-family: var(--jxa-font-display) !important;
   font-weight: 400 !important;
