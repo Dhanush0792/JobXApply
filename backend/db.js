@@ -1206,6 +1206,2219 @@ module.exports = {
   async getUsersList() {
     if (usePg) {
       const res = await pool.query(`
+        SELECT u.id, u.email, u.name, u.role, u.tier, u.status, u.created_at, u.last_sync, u.passcode_hash,
+               d.profile, d.applications
+        FROM users u
+        LEFT JOIN userdata d ON u.id = d.user_id
+        ORDER BY u.created_at DESC
+      `);
+      return res.rows.map(u => {
+        let appCount = 0;
+        let targetRole = "";
+        let profileSummary = "";
+        if (u.applications) {
+          try {
+            const apps = typeof u.applications === "string" ? JSON.parse(u.applications) : u.applications;
+            if (Array.isArray(apps)) appCount = apps.length;
+          } catch(e) {}
+        }
+        if (u.profile) {
+          try {
+            const p = typeof u.profile === "string" ? JSON.parse(u.profile) : u.profile;
+            targetRole = p.targetRole || p.headline || "";
+            profileSummary = p.summary || p.bio || "";
+          } catch(e) {}
+        }
+        return {
+          id: u.id,
+          email: u.email,
+          name: u.name,
+          role: u.role,
+          tier: u.tier,
+          status: u.status || "active",
+          createdAt: Number(u.created_at),
+          lastSync: Number(u.last_sync),
+          passcodeHash: u.passcode_hash,
+          hasProfile: Boolean(u.profile),
+          applicationsCount: appCount,
+          targetRole: targetRole,
+          summary: profileSummary
+        };
+      });
+    }
+
+    const registry = loadRegistry();
+    return registry.map(({ passwordHash, ...rest }) => {
+      const userData = loadUserData(rest.id);
+      let appCount = 0;
+      let targetRole = "";
+      let profileSummary = "";
+      if (Array.isArray(userData.applications)) appCount = userData.applications.length;
+      if (userData.profile) {
+        targetRole = userData.profile.targetRole || userData.profile.headline || "";
+        profileSummary = userData.profile.summary || userData.profile.bio || "";
+      }
+      return {
+        ...rest,
+        hasProfile: Boolean(userData.profile),
+        applicationsCount: appCount,
+        targetRole: targetRole,
+        summary: profileSummary
+      };
+    });
+  },
+
+  // Lightweight initialization check — avoids full getUsersList scan on every request
+  async hasAnyUsers() {
+    if (usePg) {
+      const res = await pool.query("SELECT 1 FROM users LIMIT 1");
+      return res.rows.length > 0;
+    }
+    return loadRegistry().length > 0;
+  },
+
+  async deleteUser(userId) {
+    const now = Date.now();
+    if (usePg && pool) {
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const marketing = await client.query("SELECT to_regclass('public.marketing_contacts') AS relation");
+        if (marketing.rows[0].relation) {
+          const contacts = await client.query(`
+            UPDATE public.marketing_contacts c SET email=NULL, suppressed_at=COALESCE(suppressed_at,clock_timestamp())
+            FROM users u WHERE u.id=$1 AND c.email=lower(u.email) RETURNING c.id`, [userId]);
+          if (contacts.rowCount) {
+            await client.query(`UPDATE public.marketing_deliveries SET status='suppressed',updated_at=clock_timestamp()
+              WHERE contact_id=ANY($1::uuid[]) AND status='queued'`, [contacts.rows.map(row => row.id)]);
+          }
+        }
+        // Preserve financial/accounting records while anonymizing receipt PII
+        await client.query(
+          `UPDATE payment_receipts
+           SET customer_name = NULL,
+               customer_email = NULL,
+               snapshot = COALESCE(snapshot, '{}'::jsonb) - 'customerName' - 'customerEmail' - 'userEmail' - 'email' - 'name' - 'phone' - 'contact' - 'customer'
+           WHERE user_id = $1`,
+          [userId]
+        );
+        // Remove user feedback PII & screenshots
+        await client.query("DELETE FROM feedbacks WHERE user_id = $1", [userId]);
+        await client.query(
+          "INSERT INTO deleted_user_tombstones (user_id, deleted_at) VALUES ($1, $2) ON CONFLICT (user_id) DO UPDATE SET deleted_at = $2",
+          [userId, now]
+        );
+        await client.query("DELETE FROM users WHERE id = $1", [userId]);
+        await client.query("COMMIT");
+      } catch (err) {
+        try { await client.query("ROLLBACK"); } catch (e) {}
+        throw err;
+      } finally {
+        client.release();
+      }
+      return;
+    }
+
+    // Non-PG cleanup: preserve payment/refund/receipt rows (nullifying userId & PII), purge user & profile
+    memPaymentStore.deletedUserTombstones.set(userId, now);
+    for (const [k, o] of memPaymentStore.orders.entries()) {
+      if (o.userId === userId) memPaymentStore.orders.set(k, { ...o, userId: null });
+    }
+    for (const [k, p] of memPaymentStore.payments.entries()) {
+      if (p.userId === userId) memPaymentStore.payments.set(k, { ...p, userId: null });
+    }
+    for (const [k, r] of memPaymentStore.refunds.entries()) {
+      if (r.userId === userId) memPaymentStore.refunds.set(k, { ...r, userId: null });
+    }
+    for (const [k, rc] of memPaymentStore.receipts.entries()) {
+      if (rc.userId === userId) {
+        const cleanSnap = rc.snapshot && typeof rc.snapshot === "object" ? { ...rc.snapshot } : {};
+        ["customerName", "customerEmail", "userEmail", "email", "name", "phone", "contact", "customer"].forEach(f => delete cleanSnap[f]);
+        memPaymentStore.receipts.set(k, { ...rc, userId: null, customerName: null, customerEmail: null, snapshot: cleanSnap });
+      }
+    }
+    for (const [k] of memPaymentStore.legalAcceptances.entries()) {
+      if (k.startsWith(`${userId}:`)) memPaymentStore.legalAcceptances.delete(k);
+    }
+    memPaymentStore.userAcquisition.delete(userId);
+    const fbList = loadFeedbacksFile().filter(f => f.userId !== userId);
+    await saveFeedbacksFile(fbList);
+
+    let registry = loadRegistry();
+    registry = registry.filter(u => u.id !== userId);
+    saveRegistry(registry);
+    const file = getUserFilePath(userId);
+    if (fs.existsSync(file)) {
+      fs.unlinkSync(file);
+    }
+  },
+
+  async isUserDeleted(userId) {
+    if (!userId) return false;
+    if (usePg && pool) {
+      const res = await pool.query("SELECT deleted_at FROM deleted_user_tombstones WHERE user_id = $1", [userId]);
+      return res.rows.length > 0;
+    }
+    return memPaymentStore.deletedUserTombstones.has(userId);
+  },
+
+  async clearUserDeletedTombstone(userId) {
+    if (!userId) return;
+    if (usePg && pool) {
+      await pool.query("DELETE FROM deleted_user_tombstones WHERE user_id = $1", [userId]);
+      return;
+    }
+    memPaymentStore.deletedUserTombstones.delete(userId);
+  },
+
+  async recordLegalAcceptance({ userId, termsVersion, privacyVersion, acceptanceType = "onboarding", ageConfirmed18Plus = true, analyticsOptIn = false, acceptanceSource = "web" }) {
+    const now = Date.now();
+    const id = `lgl_${now}_${Math.random().toString(36).slice(2, 8)}`;
+    const row = {
+      id,
+      userId,
+      termsVersion,
+      privacyVersion,
+      acceptanceType,
+      ageConfirmed18Plus: Boolean(ageConfirmed18Plus),
+      analyticsOptIn: Boolean(analyticsOptIn),
+      acceptanceSource,
+      acceptedAt: now,
+      withdrawnAt: null,
+      updatedAt: now
+    };
+    if (usePg && pool) {
+      await pool.query(
+        `INSERT INTO user_legal_acceptances (id, user_id, terms_version, privacy_version, acceptance_type, age_confirmed_18_plus, analytics_opt_in, acceptance_source, accepted_at, withdrawn_at, updated_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+         ON CONFLICT (user_id, terms_version, privacy_version) DO UPDATE SET
+           age_confirmed_18_plus = EXCLUDED.age_confirmed_18_plus,
+           analytics_opt_in = EXCLUDED.analytics_opt_in,
+           withdrawn_at = NULL,
+           updated_at = EXCLUDED.updated_at`,
+        [row.id, row.userId, row.termsVersion, row.privacyVersion, row.acceptanceType, row.ageConfirmed18Plus, row.analyticsOptIn, row.acceptanceSource, row.acceptedAt, null, row.updatedAt]
+      );
+      return row;
+    }
+    memPaymentStore.legalAcceptances.set(`${userId}:${termsVersion}:${privacyVersion}`, row);
+    return row;
+  },
+
+  async getLegalAcceptance(userId, termsVersion = null, privacyVersion = null) {
+    if (usePg && pool) {
+      const q = (termsVersion && privacyVersion)
+        ? "SELECT * FROM user_legal_acceptances WHERE user_id = $1 AND terms_version = $2 AND privacy_version = $3 LIMIT 1"
+        : "SELECT * FROM user_legal_acceptances WHERE user_id = $1 ORDER BY accepted_at DESC LIMIT 1";
+      const res = await pool.query(q, (termsVersion && privacyVersion) ? [userId, termsVersion, privacyVersion] : [userId]);
+      if (!res.rows.length) return null;
+      const r = res.rows[0];
+      return {
+        id: r.id,
+        userId: r.user_id,
+        termsVersion: r.terms_version,
+        privacyVersion: r.privacy_version,
+        acceptanceType: r.acceptance_type,
+        ageConfirmed18Plus: Boolean(r.age_confirmed_18_plus),
+        analyticsOptIn: Boolean(r.analytics_opt_in),
+        acceptanceSource: r.acceptance_source,
+        acceptedAt: Number(r.accepted_at),
+        withdrawnAt: r.withdrawn_at ? Number(r.withdrawn_at) : null,
+        updatedAt: Number(r.updated_at)
+      };
+    }
+    if (termsVersion && privacyVersion) {
+      return memPaymentStore.legalAcceptances.get(`${userId}:${termsVersion}:${privacyVersion}`) || null;
+    }
+    const all = Array.from(memPaymentStore.legalAcceptances.values())
+      .filter(a => a.userId === userId)
+      .sort((a, b) => b.acceptedAt - a.acceptedAt);
+    return all[0] || null;
+  },
+
+  async updateAnalyticsConsent(userId, analyticsOptIn) {
+    const now = Date.now();
+    if (usePg && pool) {
+      await pool.query(
+        "UPDATE user_legal_acceptances SET analytics_opt_in = $1, withdrawn_at = CASE WHEN $1 = FALSE THEN $2::bigint ELSE NULL::bigint END, updated_at = $2::bigint WHERE user_id = $3",
+        [Boolean(analyticsOptIn), now, userId]
+      );
+      return await this.getLegalAcceptance(userId);
+    }
+    for (const [k, v] of memPaymentStore.legalAcceptances.entries()) {
+      if (v.userId === userId) {
+        memPaymentStore.legalAcceptances.set(k, {
+          ...v,
+          analyticsOptIn: Boolean(analyticsOptIn),
+          withdrawnAt: analyticsOptIn ? null : now,
+          updatedAt: now
+        });
+      }
+    }
+    return await this.getLegalAcceptance(userId);
+  },
+
+  // Profiles
+  async getProfile(userId) {
+    if (usePg) {
+      const res = await pool.query("SELECT profile FROM userdata WHERE user_id = $1", [userId]);
+      const stored = res.rows[0]?.profile;
+      return typeof stored === "string" ? JSON.parse(stored) : stored ?? null;
+    }
+
+    const data = loadUserData(userId);
+    return data.profile;
+  },
+
+  async saveProfile(userId, profileData, expectedVersion) {
+    if (usePg) {
+      const mutation = expectedVersion === undefined || expectedVersion === 0
+        ? `INSERT INTO userdata (user_id, profile) VALUES ($1, $2)
+           ON CONFLICT (user_id) DO UPDATE SET profile = EXCLUDED.profile
+           WHERE $3::text IS NULL OR COALESCE(userdata.profile::jsonb->>'version', '0') = $3`
+        : "UPDATE userdata SET profile = $2 WHERE user_id = $1 AND profile::jsonb->>'version' = $3";
+      const result = await pool.query(
+        `WITH saved AS (${mutation} RETURNING user_id)
+         UPDATE users SET last_sync = $4 FROM saved WHERE users.id = saved.user_id`,
+        [userId, JSON.stringify(profileData), expectedVersion === undefined ? null : String(expectedVersion), Date.now()]
+      );
+      return result.rowCount > 0;
+    }
+
+    const previous = _profileWriteQueues.get(userId) || Promise.resolve();
+    const queued = previous.catch(() => {}).then(async () => {
+      const data = loadUserData(userId);
+      if (expectedVersion !== undefined && Number(data.profile?.version || 0) !== expectedVersion) return false;
+      data.profile = profileData;
+      await saveUserData(userId, data, { requirePersistence: true });
+      const registry = loadRegistry();
+      const user = registry.find(u => u.id === userId);
+      if (user) {
+        user.lastSync = Date.now();
+        saveRegistry(registry);
+      }
+      return true;
+    });
+    _profileWriteQueues.set(userId, queued);
+    try { return await queued; }
+    finally { if (_profileWriteQueues.get(userId) === queued) _profileWriteQueues.delete(userId); }
+  },
+
+  // Applications Tracker
+  async getApplications(userId) {
+    if (usePg) {
+      const res = await pool.query("SELECT applications FROM userdata WHERE user_id = $1", [userId]);
+      if (res.rows.length === 0 || !res.rows[0].applications) return [];
+      return typeof res.rows[0].applications === "string" 
+        ? JSON.parse(res.rows[0].applications)
+        : res.rows[0].applications;
+    }
+
+    const data = loadUserData(userId);
+    return data.applications || [];
+  },
+
+  async saveApplications(userId, applications) {
+    if (usePg) {
+      await pool.query(
+        "INSERT INTO userdata (user_id, applications) VALUES ($1, $2) ON CONFLICT (user_id) DO UPDATE SET applications = $2",
+        [userId, JSON.stringify(applications)]
+      );
+      return;
+    }
+
+    const data = loadUserData(userId);
+    data.applications = applications;
+    saveUserData(userId, data);
+  },
+
+  async saveApplicationsAtomic({ userId, applications, maxLimit = null, expectedRevision }) {
+    if (usePg && pool) {
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        await client.query(
+          "INSERT INTO userdata (user_id, applications) VALUES ($1, $2) ON CONFLICT (user_id) DO NOTHING",
+          [userId, JSON.stringify([])]
+        );
+        const res = await client.query(
+          "SELECT applications FROM userdata WHERE user_id = $1 FOR UPDATE",
+          [userId]
+        );
+        const existingRaw = res.rows[0]?.applications;
+        const existingApps = existingRaw
+          ? (typeof existingRaw === "string" ? JSON.parse(existingRaw) : existingRaw)
+          : [];
+        if (expectedRevision !== undefined && createHash("sha256").update(JSON.stringify(existingApps)).digest("hex") !== expectedRevision) {
+          await client.query("ROLLBACK");
+          return { ok: false, conflict: true };
+        }
+        const existingCount = Array.isArray(existingApps) ? existingApps.length : 0;
+        const incomingCount = Array.isArray(applications) ? applications.length : 0;
+
+        if (maxLimit !== null && incomingCount > maxLimit && incomingCount > existingCount) {
+          await client.query("COMMIT");
+          return { ok: false, existingCount, attemptedCount: incomingCount, limit: maxLimit };
+        }
+        await client.query(
+          "UPDATE userdata SET applications = $1 WHERE user_id = $2",
+          [JSON.stringify(applications), userId]
+        );
+        await client.query("COMMIT");
+        return { ok: true, syncedCount: incomingCount };
+      } catch (err) {
+        try { await client.query("ROLLBACK"); } catch (e) {}
+        throw err;
+      } finally {
+        client.release();
+      }
+    }
+
+    // Non-PG serialized atomic check-and-save via memTxQueue
+    const run = async () => {
+      const data = loadUserData(userId);
+      const existingApps = Array.isArray(data.applications) ? data.applications : [];
+      if (expectedRevision !== undefined && createHash("sha256").update(JSON.stringify(existingApps)).digest("hex") !== expectedRevision) return { ok: false, conflict: true };
+      const existingCount = existingApps.length;
+      const incomingCount = Array.isArray(applications) ? applications.length : 0;
+      if (maxLimit !== null && incomingCount > maxLimit && incomingCount > existingCount) {
+        return { ok: false, existingCount, attemptedCount: incomingCount, limit: maxLimit };
+      }
+      data.applications = applications;
+      await saveUserData(userId, data);
+      return { ok: true, syncedCount: incomingCount };
+    };
+    const next = memTxQueue.then(run, run);
+    memTxQueue = next.catch(() => {});
+    return next;
+  },
+
+  // Reports Queue
+  async createReport(report) {
+    if (usePg) {
+      const newReport = {
+        id: "rep_" + Math.random().toString(36).substring(2, 11),
+        portal: report.portal,
+        field: report.field,
+        selectorTried: report.selectorTried,
+        reporterEmail: report.reporterEmail || "anonymous",
+        submittedAt: Date.now(),
+        status: "pending"
+      };
+      await pool.query(
+        "INSERT INTO reports (id, portal, field, selector_tried, reporter_email, submitted_at, status) VALUES ($1, $2, $3, $4, $5, $6, $7)",
+        [newReport.id, newReport.portal, newReport.field, newReport.selectorTried, newReport.reporterEmail, newReport.submittedAt, newReport.status]
+      );
+      return newReport;
+    }
+
+    const reports = loadReports();
+    const newReport = {
+      id: "rep_" + Math.random().toString(36).substring(2, 11),
+      portal: report.portal,
+      field: report.field,
+      selectorTried: report.selectorTried,
+      reporterEmail: report.reporterEmail || "anonymous",
+      submittedAt: Date.now(),
+      status: "pending"
+    };
+    reports.push(newReport);
+    saveReports(reports);
+    return newReport;
+  },
+
+  async getReports() {
+    if (usePg) {
+      const res = await pool.query("SELECT * FROM reports");
+      return res.rows.map(r => ({
+        id: r.id,
+        portal: r.portal,
+        field: r.field,
+        selectorTried: r.selector_tried,
+        reporterEmail: r.reporter_email,
+        submittedAt: Number(r.submitted_at),
+        status: r.status
+      }));
+    }
+
+    return loadReports();
+  },
+
+  async updateReportStatus(reportId, status) {
+    if (usePg) {
+      const res = await pool.query(
+        "UPDATE reports SET status = $1 WHERE id = $2 RETURNING *",
+        [status, reportId]
+      );
+      if (res.rows.length === 0) return null;
+      const r = res.rows[0];
+      return {
+        id: r.id,
+        portal: r.portal,
+        field: r.field,
+        selectorTried: r.selector_tried,
+        reporterEmail: r.reporter_email,
+        submittedAt: Number(r.submitted_at),
+        status: r.status
+      };
+    }
+
+    const reports = loadReports();
+    const report = reports.find(r => r.id === reportId);
+    if (report) {
+      report.status = status;
+      saveReports(reports);
+      return report;
+    }
+    return null;
+  },
+
+  async updateUserTier(userId, tier) {
+    if (usePg) {
+      const res = await pool.query("UPDATE users SET tier = $1 WHERE id = $2", [tier, userId]);
+      return res.rowCount > 0;
+    }
+
+    const registry = loadRegistry();
+    const user = registry.find(u => u.id === userId);
+    if (user) {
+      user.tier = tier;
+      await saveRegistry(registry);
+      return true;
+    }
+    return false;
+  },
+
+  async updateUserStatus(userId, status) {
+    if (usePg) {
+      const res = await pool.query("UPDATE users SET status = $1 WHERE id = $2", [status, userId]);
+      return res.rowCount > 0;
+    }
+
+    const registry = loadRegistry();
+    const user = registry.find(u => u.id === userId);
+    if (user) {
+      user.status = status;
+      await saveRegistry(registry);
+      return true;
+    }
+    return false;
+  },
+
+  async updateUserRole(userId, role) {
+    if (usePg) {
+      const res = await pool.query("UPDATE users SET role = $1 WHERE id = $2", [role, userId]);
+      return res.rowCount > 0;
+    }
+
+    const registry = loadRegistry();
+    const user = registry.find(u => u.id === userId);
+    if (user) {
+      user.role = role;
+      await saveRegistry(registry);
+      return true;
+    }
+    return false;
+  },
+
+  async resolveReport(reportId) {
+    if (usePg) {
+      const res = await pool.query("UPDATE reports SET status = 'resolved' WHERE id = $1", [reportId]);
+      return res.rowCount > 0;
+    }
+
+    const reports = loadReports();
+    const report = reports.find(r => r.id === reportId);
+    if (report) {
+      report.status = "resolved";
+      saveReports(reports);
+      return true;
+    }
+    return false;
+  },
+
+  async recordTelemetryHit(metric, count = 1) {
+    if (usePg) {
+      await pool.query(
+        "INSERT INTO telemetry (metric_key, metric_value) VALUES ($1, $2) ON CONFLICT (metric_key) DO UPDATE SET metric_value = telemetry.metric_value + EXCLUDED.metric_value",
+        [metric, count]
+      );
+      return;
+    }
+
+    const tel = loadTelemetry();
+    tel[metric] = (tel[metric] || 0) + count;
+    saveTelemetry(tel);
+  },
+
+  // Telemetry Stats
+  async getStats() {
+    if (usePg) {
+      const [
+        userAggRes,
+        reportAggRes,
+        telemetryRes,
+        userdataRes
+      ] = await Promise.all([
+        pool.query(`
+          SELECT
+            COUNT(*)::int AS total_users,
+            COUNT(*) FILTER (WHERE tier NOT IN ('paid', 'pro', 'operative', 'command'))::int AS free_users,
+            COUNT(*) FILTER (WHERE tier IN ('paid', 'pro', 'operative', 'command'))::int AS paid_users
+          FROM users
+        `),
+        pool.query(`
+          SELECT
+            COUNT(*)::int AS total_reports,
+            COUNT(*) FILTER (WHERE status = 'pending')::int AS pending_reports
+          FROM reports
+        `),
+        pool.query("SELECT metric_key, metric_value FROM telemetry"),
+        pool.query("SELECT (profile IS NOT NULL) AS has_profile, applications FROM userdata")
+      ]);
+
+      const uAgg = userAggRes.rows[0] || {};
+      const rAgg = reportAggRes.rows[0] || {};
+      const tel = {};
+      telemetryRes.rows.forEach(r => {
+        tel[r.metric_key] = r.metric_value;
+      });
+
+      let totalApps = 0;
+      let profilesCount = 0;
+      userdataRes.rows.forEach(d => {
+        if (d.has_profile) profilesCount++;
+        let apps = [];
+        try {
+          apps = typeof d.applications === "string" ? (d.applications.trim() ? JSON.parse(d.applications) : []) : d.applications;
+        } catch (e) {}
+        if (Array.isArray(apps)) totalApps += apps.length;
+      });
+
+      return {
+        totalUsers: Number(uAgg.total_users || 0),
+        totalProfiles: profilesCount,
+        totalApplications: totalApps,
+        totalReports: Number(rAgg.total_reports || 0),
+        pendingReports: Number(rAgg.pending_reports || 0),
+        freeUsers: Number(uAgg.free_users || 0),
+        paidUsers: Number(uAgg.paid_users || 0),
+        pageViews: tel.pageViews || 0,
+        apiRequests: tel.apiRequests || 0,
+        atsScans: tel.atsScans || 0,
+        resumeBuilds: tel.resumeBuilds || 0,
+        coverLetters: tel.coverLetters || 0,
+        autofillHits: tel.autofillHits || 0,
+        extensionDownloads: tel.extensionDownloads || 0
+      };
+    }
+
+    const registry = loadRegistry();
+    const reports = loadReports();
+    const tel = loadTelemetry();
+
+    let totalApps = 0;
+    let profilesCount = 0;
+    let freeCount = 0;
+    let paidCount = 0;
+
+    registry.forEach(u => {
+      const data = loadUserData(u.id);
+      if (data.profile) profilesCount++;
+      if (Array.isArray(data.applications)) totalApps += data.applications.length;
+      if (u.tier === "paid" || u.tier === "pro" || u.tier === "operative" || u.tier === "command") {
+        paidCount++;
+      } else {
+        freeCount++;
+      }
+    });
+
+    return {
+      totalUsers: registry.length,
+      totalProfiles: profilesCount,
+      totalApplications: totalApps,
+      totalReports: reports.length,
+      pendingReports: reports.filter(r => r.status === "pending").length,
+      freeUsers: freeCount,
+      paidUsers: paidCount,
+      pageViews: tel.pageViews || 0,
+      apiRequests: tel.apiRequests || 0,
+      atsScans: tel.atsScans || 0,
+      resumeBuilds: tel.resumeBuilds || 0,
+      coverLetters: tel.coverLetters || 0,
+      autofillHits: tel.autofillHits || 0,
+      extensionDownloads: tel.extensionDownloads || 0
+    };
+  },
+
+  // ── CMS Dynamic Site Configuration ──────────────────────────────
+  async getCmsConfig() {
+    const CMS_FILE = path.join(__dirname, "..", "database", "platform-cms.json");
+    const defaultConfig = {
+      hero: {
+        tag: "MISSION-CLASS CAREER AUTOMATION",
+        title: "APPLY EVERYWHERE. REPEAT NOTHING.",
+        subtitle: "One master profile. 50+ job portals. Instant auto-fill, algorithmic ATS resume scoring, and targeted cover letter generator. Zero friction.",
+        ctaText: "LAUNCH OPERATIVE CONSOLE",
+        stats: {
+          supportedPortals: "50+",
+          timeSavedPct: "85%",
+          atsPassRate: "92%"
+        }
+      },
+      maintenance: {
+        active: false,
+        message: "Scheduled platform upgrade in progress. Check back shortly."
+      },
+      announcement: {
+        active: false,
+        text: "",
+        link: ""
+      }
+    };
+    try {
+      if (fs.existsSync(CMS_FILE)) {
+        const raw = fs.readFileSync(CMS_FILE, "utf-8");
+        return Object.assign({}, defaultConfig, JSON.parse(raw));
+      }
+    } catch (e) {
+      console.error("[DB] Error loading CMS config:", e);
+    }
+    return defaultConfig;
+  },
+
+  async saveCmsConfig(config) {
+    const CMS_FILE = path.join(__dirname, "..", "database", "platform-cms.json");
+    try {
+      fs.writeFileSync(CMS_FILE, JSON.stringify(config, null, 2), "utf-8");
+      return true;
+    } catch (e) {
+      console.error("[DB] Error saving CMS config:", e);
+      return false;
+    }
+  },
+
+  // ── Full Database Snapshot & Backup ──────────────────────────────
+  async getDatabaseBackup() {
+    const registry = loadRegistry();
+    const reports = loadReports();
+    const telemetry = loadTelemetry();
+    const userDataDump = {};
+
+    registry.forEach(u => {
+      try {
+        userDataDump[u.id] = loadUserData(u.id);
+      } catch (e) {
+        userDataDump[u.id] = null;
+      }
+    });
+
+    const cms = await this.getCmsConfig();
+
+    return {
+      exportedAt: new Date().toISOString(),
+      version: "2.0.0",
+      registry: registry.map(u => sanitizeForBackup(u)),
+      userData: sanitizeForBackup(userDataDump),
+      reports,
+      telemetry,
+      cms
+    };
+  },
+
+  // ── Transactional Payment, Webhook, Entitlement & Refund Repository ──
+  isPgAvailable() {
+    return usePg && Boolean(pool) && pgInitialized;
+  },
+
+  getPgInitError() {
+    return pgInitError;
+  },
+
+  probePgHealth,
+  schedulePgRecoveryProbe,
+  async closeDatabase() {
+    _pgClosing = true;
+    clearPgRecoveryTimer();
+    if (pool) await pool.end();
+  },
+
+  async pruneExpiredRevokedTokens(limit = 500) {
+    if (!usePg || !pool) return 0;
+    try {
+      const res = await pool.query(
+        `DELETE FROM revoked_tokens WHERE token_hash IN (
+          SELECT token_hash FROM revoked_tokens WHERE expires_at < $1 ORDER BY expires_at ASC LIMIT $2
+        )`,
+        [Date.now(), Math.min(Math.max(1, Number(limit) || 500), 2000)]
+      );
+      return res.rowCount || 0;
+    } catch {
+      return 0;
+    }
+  },
+
+  async recordRevokedToken(tokenHash, expiresAtMs) {
+    if (!tokenHash || typeof tokenHash !== "string") return false;
+    const now = Date.now();
+    const exp = Number(expiresAtMs) || (now + 7 * 24 * 60 * 60 * 1000);
+    if (_pgRevokedCache.size >= 10000) {
+      for (const [k, v] of _pgRevokedCache.entries()) {
+        if (v <= now) _pgRevokedCache.delete(k);
+      }
+      while (_pgRevokedCache.size >= 10000) {
+        const oldest = _pgRevokedCache.keys().next().value;
+        if (oldest === undefined) break;
+        _pgRevokedCache.delete(oldest);
+      }
+    }
+    _pgRevokedCache.set(tokenHash, exp);
+    if (pool) {
+      if (!usePg && process.env.NODE_ENV === "production") {
+        return false;
+      }
+      try {
+        await pool.query(
+          `DELETE FROM revoked_tokens WHERE token_hash IN (
+            SELECT token_hash FROM revoked_tokens WHERE expires_at < $1 ORDER BY expires_at ASC LIMIT 200
+          )`,
+          [now]
+        );
+        await pool.query(
+          `INSERT INTO revoked_tokens (token_hash, expires_at, revoked_at)
+           VALUES ($1, $2, $3)
+           ON CONFLICT (token_hash) DO UPDATE SET expires_at = GREATEST(revoked_tokens.expires_at, EXCLUDED.expires_at)`,
+          [tokenHash, exp, now]
+        );
+        return true;
+      } catch (e) {
+        pgInitError = sanitizePgErrorMessage(e);
+        if (process.env.NODE_ENV === "production") usePg = false;
+        schedulePgRecoveryProbe({ reason: "revocation_error" });
+        return false;
+      }
+    }
+    if (process.env.NODE_ENV === "production") return false;
+    return true;
+  },
+
+  async issueExtensionDeviceSession({ id, accountId, installationId, origin, googleSessionId, issuedAt, accessHash, renewalHash }) {
+    if (!usePg || !pool) throw new Error("Device session persistence unavailable");
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [accountId + ":" + googleSessionId]);
+      const revoked = await client.query(
+        "SELECT 1 FROM public.extension_revoked_google_sessions WHERE account_id=$1 AND google_session_id=$2",
+        [accountId, googleSessionId]
+      );
+      if (revoked.rowCount) {
+        await client.query("ROLLBACK");
+        return null;
+      }
+      const user = await client.query(
+        "SELECT id FROM users WHERE id=$1 AND status IS DISTINCT FROM 'suspended' AND COALESCE(session_revoked_at,0)<=$2 FOR UPDATE",
+        [accountId, issuedAt]
+      );
+      if (!user.rowCount) {
+        await client.query("ROLLBACK");
+        return null;
+      }
+      await client.query(
+        "DELETE FROM public.extension_device_sessions WHERE account_id=$1 AND installation_id=$2 AND extension_origin=$3",
+        [accountId, installationId, origin]
+      );
+      const result = await client.query(
+        `INSERT INTO public.extension_device_sessions
+         (id,account_id,installation_id,extension_origin,google_session_id,issued_at_ms,expires_at,access_hash,access_expires_at,renewal_hash)
+         VALUES ($1,$2,$3,$4,$5,$6,NOW()+INTERVAL '30 days',$7,NOW()+INTERVAL '10 minutes',$8)
+         RETURNING access_expires_at`,
+        [id, accountId, installationId, origin, googleSessionId, issuedAt, accessHash, renewalHash]
+      );
+      await client.query("COMMIT");
+      return { accessExpiresAt: new Date(result.rows[0].access_expires_at).getTime() };
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {});
+      throw error;
+    } finally {
+      client.release();
+    }
+  },
+
+  async authenticateExtensionDevice(accessHash, origin) {
+    if (!usePg || !pool) return null;
+    const result = await pool.query(
+      `SELECT u.id, u.email, u.name, u.tier, u.status FROM public.extension_device_sessions s
+       JOIN users u ON u.id=s.account_id
+       WHERE s.access_hash=$1 AND s.extension_origin=$2 AND s.revoked_at IS NULL
+       AND s.access_expires_at>NOW() AND s.expires_at>NOW()
+       AND u.status IS DISTINCT FROM 'suspended' AND COALESCE(u.session_revoked_at,0)<=s.issued_at_ms`,
+      [accessHash, origin]
+    );
+    return result.rows[0] || null;
+  },
+
+  async rotateExtensionDeviceSession({ currentHash, installationId, origin, accessHash, renewalHash }) {
+    if (!usePg || !pool) throw new Error("Device session persistence unavailable");
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      // Serialize renewals for this installation, including replay from concurrent requests.
+      await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [origin + ":" + installationId]);
+      const result = await client.query(
+        `SELECT s.id, s.account_id, s.renewal_hash, u.email
+         FROM public.extension_device_sessions s JOIN users u ON u.id=s.account_id
+         WHERE s.installation_id=$2 AND s.extension_origin=$3
+         AND s.revoked_at IS NULL AND s.expires_at>NOW()
+         AND u.status IS DISTINCT FROM 'suspended' AND COALESCE(u.session_revoked_at,0)<=s.issued_at_ms
+         AND (s.renewal_hash=$1 OR EXISTS (
+           SELECT 1 FROM public.extension_device_renewal_history h WHERE h.session_id=s.id AND h.renewal_hash=$1
+         )) FOR UPDATE OF s`,
+        [currentHash, installationId, origin]
+      );
+      const row = result.rows[0];
+      if (!row || row.renewal_hash !== currentHash) {
+        if (row) await client.query("UPDATE public.extension_device_sessions SET revoked_at=NOW() WHERE id=$1", [row.id]);
+        await client.query("COMMIT");
+        return null;
+      }
+      await client.query(
+        "INSERT INTO public.extension_device_renewal_history (renewal_hash,session_id) VALUES ($1,$2)",
+        [currentHash, row.id]
+      );
+      const updated = await client.query(
+        `UPDATE public.extension_device_sessions SET access_hash=$2, renewal_hash=$3,
+         access_expires_at=LEAST(expires_at,NOW()+INTERVAL '10 minutes') WHERE id=$1 RETURNING access_expires_at`,
+        [row.id, accessHash, renewalHash]
+      );
+      await client.query("COMMIT");
+      return { accountId: row.account_id, email: row.email, accessExpiresAt: new Date(updated.rows[0].access_expires_at).getTime() };
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {});
+      throw error;
+    } finally {
+      client.release();
+    }
+  },
+
+  async revokeExtensionDeviceSession(hash, installationId, origin) {
+    if (!usePg || !pool) throw new Error("Device session persistence unavailable");
+    await pool.query(
+      `UPDATE public.extension_device_sessions s SET revoked_at=NOW()
+       WHERE s.installation_id=$2 AND s.extension_origin=$3
+       AND (s.renewal_hash=$1 OR EXISTS (
+         SELECT 1 FROM public.extension_device_renewal_history h WHERE h.session_id=s.id AND h.renewal_hash=$1
+       ))`,
+      [hash, installationId, origin]
+    );
+  },
+
+  async revokeExtensionDeviceByAccessHash(accessHash) {
+    if (!accessHash || typeof accessHash !== "string") return false;
+    if (!usePg || !pool) {
+      if (process.env.NODE_ENV === "production") {
+        throw new Error("Device session persistence unavailable");
+      }
+      return false;
+    }
+    await pool.query(
+      `UPDATE public.extension_device_sessions
+       SET revoked_at=NOW()
+       WHERE access_hash=$1 AND revoked_at IS NULL`,
+      [accessHash]
+    );
+    return true;
+  },
+
+  async revokeExtensionDevicesForGoogleSession(accountId, sessionId) {
+    if (!usePg || !pool) throw new Error("Device session persistence unavailable");
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [accountId + ":" + sessionId]);
+      await client.query(
+        "INSERT INTO public.extension_revoked_google_sessions (account_id,google_session_id) VALUES ($1,$2) ON CONFLICT DO NOTHING",
+        [accountId, sessionId]
+      );
+      await client.query(
+        "UPDATE public.extension_device_sessions SET revoked_at=NOW() WHERE account_id=$1 AND google_session_id=$2 AND revoked_at IS NULL",
+        [accountId, sessionId]
+      );
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {});
+      throw error;
+    } finally {
+      client.release();
+    }
+  },
+
+  async issueExtensionPairing(accountId, codeHash, sealed) {
+    if (!usePg || !pool) throw new Error("Pairing persistence unavailable");
+    await pool.query("DELETE FROM public.extension_pairing_sessions WHERE expires_at <= NOW()");
+    const result = await pool.query(
+      `INSERT INTO public.extension_pairing_sessions (account_id, code_hash, sealed_session, expires_at)
+       VALUES ($1, $2, $3, NOW() + INTERVAL '2 minutes')
+       ON CONFLICT (account_id) DO UPDATE SET code_hash = EXCLUDED.code_hash,
+         sealed_session = EXCLUDED.sealed_session, expires_at = EXCLUDED.expires_at
+       RETURNING expires_at`,
+      [accountId, codeHash, sealed]
+    );
+    return new Date(result.rows[0].expires_at).getTime();
+  },
+
+  async consumeExtensionPairing(codeHash) {
+    if (!usePg || !pool) throw new Error("Pairing persistence unavailable");
+    const result = await pool.query(
+      `DELETE FROM public.extension_pairing_sessions
+       WHERE code_hash = $1 AND expires_at > NOW()
+       RETURNING account_id, sealed_session`,
+      [codeHash]
+    );
+    return result.rows[0] || null;
+  },
+
+  async checkDurableRateLimit(bucketKey, limit, windowMs) {
+    if (!usePg || !pool || !bucketKey) return null;
+    const now = Date.now();
+    const nextReset = now + Number(windowMs || 60000);
+    try {
+      const res = await pool.query(
+        `INSERT INTO security_rate_limits (bucket_key, hits, window_reset_at, updated_at)
+         VALUES ($1, 1, $2, $3)
+         ON CONFLICT (bucket_key) DO UPDATE SET
+           hits = CASE WHEN security_rate_limits.window_reset_at <= $3 THEN 1 ELSE security_rate_limits.hits + 1 END,
+           window_reset_at = CASE WHEN security_rate_limits.window_reset_at <= $3 THEN $2 ELSE security_rate_limits.window_reset_at END,
+           updated_at = $3
+         RETURNING hits, window_reset_at`,
+        [String(bucketKey).slice(0, 250), nextReset, now]
+      );
+      if (Math.random() < 0.02) {
+        pool.query(
+          `DELETE FROM security_rate_limits WHERE bucket_key IN (
+            SELECT bucket_key FROM security_rate_limits WHERE window_reset_at < $1 LIMIT 200
+          )`,
+          [now]
+        ).catch(() => {});
+      }
+      const hits = Number(res.rows[0]?.hits || 0);
+      return {
+        limited: hits > Number(limit),
+        hits,
+        resetAt: Number(res.rows[0]?.window_reset_at || nextReset)
+      };
+    } catch {
+      return null;
+    }
+  },
+
+  async isTokenHashRevoked(tokenHash) {
+    if (!tokenHash || typeof tokenHash !== "string") return false;
+    const now = Date.now();
+    if (_pgRevokedCache.has(tokenHash)) {
+      const exp = _pgRevokedCache.get(tokenHash);
+      if (exp > now) return true;
+      _pgRevokedCache.delete(tokenHash);
+    }
+    if (_revokedTokensHydrated && _pgRevokedCache.size < 10000) {
+      return false;
+    }
+    if (usePg && pool) {
+      try {
+        const res = await pool.query(
+          "SELECT expires_at FROM revoked_tokens WHERE token_hash = $1 AND expires_at > $2 LIMIT 1",
+          [tokenHash, now]
+        );
+        if (res.rows.length > 0) {
+          _pgRevokedCache.set(tokenHash, Number(res.rows[0].expires_at));
+          return true;
+        }
+        return false;
+      } catch (e) {
+        return false;
+      }
+    }
+    return false;
+  },
+
+  async loadActiveRevokedTokens(limit = 10000) {
+    if (usePg && pool) {
+      try {
+        const res = await pool.query(
+          "SELECT token_hash, expires_at FROM revoked_tokens WHERE expires_at > $1 ORDER BY revoked_at DESC LIMIT $2",
+          [Date.now(), Math.min(limit, 10000)]
+        );
+        return res.rows.map(r => ({ tokenHash: r.token_hash, expiresAt: Number(r.expires_at) }));
+      } catch (e) {
+        return [];
+      }
+    }
+    return [];
+  },
+
+  assertPaymentPersistenceAvailable() {
+    if (!this.isPgAvailable() && (process.env.NODE_ENV === "production" || process.env.REQUIRE_PG_FOR_PAYMENTS === "true")) {
+      const err = new Error("PostgreSQL database is unavailable. Financial operations are disabled (fail-closed).");
+      err.statusCode = 503;
+      throw err;
+    }
+  },
+
+  async withPaymentTransaction(fn) {
+    this.assertPaymentPersistenceAvailable();
+
+    if (usePg && pool) {
+      let client = null;
+      let connFailed = false;
+      try {
+        client = await pool.connect();
+        await client.query("BEGIN");
+        const tx = createPgPaymentTx(client);
+        const result = await fn(tx);
+        await client.query("COMMIT");
+        return result;
+      } catch (err) {
+        const msg = String((err && err.message) || "");
+        const code = String((err && err.code) || "");
+        connFailed = /^(08|57P)/.test(code) || /ECONNREFUSED|ETIMEDOUT|Connection terminated|socket hang up/i.test(msg);
+        if (client) {
+          try { await client.query("ROLLBACK"); } catch (rbErr) {}
+        }
+        if (connFailed) {
+          schedulePgRecoveryProbe({ immediate: true, reason: "tx_conn_error" });
+        }
+        throw err;
+      } finally {
+        if (client) {
+          client.release(connFailed);
+        }
+      }
+    }
+
+    // Non-production serialized in-memory transaction with snapshot rollback
+    return await runInMemoryTx(fn, this);
+  },
+
+  async getEntitlement(userId, environment = "live") {
+    if (usePg && pool) {
+      const res = await pool.query(
+        "SELECT * FROM subscription_entitlements WHERE user_id = $1 AND environment = $2",
+        [userId, environment]
+      );
+      if (res.rows.length === 0) return null;
+      return mapPgEntitlement(res.rows[0]);
+    }
+    return memPaymentStore.entitlements.get(`${userId}:${environment}`) || null;
+  },
+
+  async getPendingOrdersByUser(userId, environment) {
+    this.assertPaymentPersistenceAvailable();
+    if (usePg && pool) {
+      const res = await pool.query(
+        "SELECT * FROM payment_orders WHERE user_id = $1 AND environment = $2 AND status IN ('created', 'attempted') ORDER BY created_at DESC LIMIT 10",
+        [userId, environment]
+      );
+      return res.rows.map(mapPgOrder);
+    }
+    return Array.from(memPaymentStore.orders.values())
+      .filter(o => o.userId === userId && o.environment === environment && (o.status === "created" || o.status === "attempted"))
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .slice(0, 10);
+  },
+
+  async getPaymentsByUser(userId) {
+    if (usePg && pool) {
+      const res = await pool.query("SELECT * FROM payments WHERE user_id = $1 ORDER BY created_at DESC LIMIT 20", [userId]);
+      return res.rows.map(mapPgPayment);
+    }
+    return Array.from(memPaymentStore.payments.values())
+      .filter(p => p.userId === userId)
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .slice(0, 20);
+  },
+
+  async resetInMemoryPaymentStoreForTests() {
+    if (process.env.NODE_ENV === "production") return;
+    memPaymentStore.orders.clear();
+    memPaymentStore.payments.clear();
+    memPaymentStore.webhooks.clear();
+    memPaymentStore.entitlements.clear();
+    memPaymentStore.refunds.clear();
+    memPaymentStore.usageCounters.clear();
+    memPaymentStore.usageOperations.clear();
+    memPaymentStore.receipts.clear();
+    memPaymentStore.adminAuditLogs.length = 0;
+    memPaymentStore.analyticsEvents.length = 0;
+  },
+
+  // ── Usage Counters & Atomic Reservation/Finalization ──
+  async getUsageCounters(userId, periodKey, environment = "live") {
+    if (usePg && pool) {
+      const res = await pool.query(
+        "SELECT metric_key, used_count, reserved_count, updated_at FROM usage_counters WHERE user_id = $1 AND period_key = $2 AND environment = $3",
+        [userId, periodKey, environment]
+      );
+      const map = {};
+      for (const row of res.rows) {
+        map[row.metric_key] = {
+          used: Number(row.used_count || 0),
+          reserved: Number(row.reserved_count || 0),
+          updatedAt: Number(row.updated_at || 0)
+        };
+      }
+      return map;
+    }
+    const map = {};
+    const prefix = `${userId}:${periodKey}:${environment}:`;
+    for (const [k, v] of memPaymentStore.usageCounters.entries()) {
+      if (k.startsWith(prefix)) {
+        const metricKey = k.slice(prefix.length);
+        map[metricKey] = { used: v.usedCount, reserved: v.reservedCount, updatedAt: v.updatedAt };
+      }
+    }
+    return map;
+  },
+
+  async reserveUsageOperation({ operationId, userId, periodKey, metricKey, environment = "live", limit, metadata = {}, ttlMs = 120000 }) {
+    const now = Date.now();
+    const expiresAt = now + ttlMs;
+
+    if (usePg && pool) {
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        // Clean up expired reservations for this user/period/metric/environment
+        const expRes = await client.query(
+          "UPDATE usage_operations SET status = 'expired', updated_at = $1 WHERE user_id = $2 AND period_key = $3 AND metric_key = $4 AND environment = $5 AND status = 'reserved' AND expires_at <= $1 RETURNING operation_id",
+          [now, userId, periodKey, metricKey, environment]
+        );
+        if (expRes.rows.length > 0) {
+          await client.query(
+            "UPDATE usage_counters SET reserved_count = GREATEST(0, reserved_count - $1), updated_at = $2 WHERE user_id = $3 AND period_key = $4 AND metric_key = $5 AND environment = $6",
+            [expRes.rows.length, now, userId, periodKey, metricKey, environment]
+          );
+        }
+
+        // Check idempotency / cross-account safety if operationId already exists
+        const existingOp = await client.query(
+          "SELECT * FROM usage_operations WHERE operation_id = $1 FOR UPDATE",
+          [operationId]
+        );
+        if (existingOp.rows.length > 0) {
+          const row = existingOp.rows[0];
+          if (row.user_id !== userId) {
+            await client.query("COMMIT");
+            return { ok: false, reason: "CROSS_ACCOUNT_OPERATION" };
+          }
+          const cRes = await client.query(
+            "SELECT used_count, reserved_count FROM usage_counters WHERE user_id = $1 AND period_key = $2 AND metric_key = $3 AND environment = $4",
+            [userId, periodKey, metricKey, environment]
+          );
+          const ctr = cRes.rows[0] || { used_count: 0, reserved_count: 0 };
+          await client.query("COMMIT");
+          return {
+            ok: row.status === "reserved" || row.status === "finalized",
+            idempotent: true,
+            operationId,
+            status: row.status,
+            used: Number(ctr.used_count || 0),
+            reserved: Number(ctr.reserved_count || 0)
+          };
+        }
+
+        await client.query(
+          `INSERT INTO usage_counters (user_id, period_key, metric_key, environment, used_count, reserved_count, updated_at)
+           VALUES ($1, $2, $3, $4, 0, 0, $5)
+           ON CONFLICT (user_id, period_key, metric_key, environment) DO NOTHING`,
+          [userId, periodKey, metricKey, environment, now]
+        );
+        const cRes = await client.query(
+          "SELECT used_count, reserved_count FROM usage_counters WHERE user_id = $1 AND period_key = $2 AND metric_key = $3 AND environment = $4 FOR UPDATE",
+          [userId, periodKey, metricKey, environment]
+        );
+        const used = Number(cRes.rows[0]?.used_count || 0);
+        const reserved = Number(cRes.rows[0]?.reserved_count || 0);
+
+        if (limit !== null && limit !== undefined && (used + reserved) >= limit) {
+          await client.query("COMMIT");
+          return { ok: false, reason: "QUOTA_EXCEEDED", used, reserved, limit };
+        }
+
+        await client.query(
+          "UPDATE usage_counters SET reserved_count = reserved_count + 1, updated_at = $1 WHERE user_id = $2 AND period_key = $3 AND metric_key = $4 AND environment = $5",
+          [now, userId, periodKey, metricKey, environment]
+        );
+        await client.query(
+          `INSERT INTO usage_operations (operation_id, user_id, period_key, metric_key, environment, status, metadata, expires_at, created_at, updated_at)
+           VALUES ($1, $2, $3, $4, $5, 'reserved', $6, $7, $8, $8)`,
+          [operationId, userId, periodKey, metricKey, environment, JSON.stringify(metadata || {}), expiresAt, now]
+        );
+        await client.query("COMMIT");
+        return { ok: true, operationId, status: "reserved", used, reserved: reserved + 1, limit };
+      } catch (err) {
+        try { await client.query("ROLLBACK"); } catch (e) {}
+        throw err;
+      } finally {
+        client.release();
+      }
+    }
+
+    // In-memory serialized path via memTxQueue
+    const run = async () => {
+      const key = `${userId}:${periodKey}:${environment}:${metricKey}`;
+      let ctr = memPaymentStore.usageCounters.get(key);
+      if (!ctr) {
+        ctr = { userId, periodKey, metricKey, environment, usedCount: 0, reservedCount: 0, updatedAt: now };
+        memPaymentStore.usageCounters.set(key, ctr);
+      }
+      for (const op of memPaymentStore.usageOperations.values()) {
+        if (op.userId === userId && op.periodKey === periodKey && op.metricKey === metricKey && op.environment === environment && op.status === "reserved" && op.expiresAt <= now) {
+          op.status = "expired";
+          op.updatedAt = now;
+          ctr.reservedCount = Math.max(0, ctr.reservedCount - 1);
+        }
+      }
+      const existing = memPaymentStore.usageOperations.get(operationId);
+      if (existing) {
+        if (existing.userId !== userId) {
+          return { ok: false, reason: "CROSS_ACCOUNT_OPERATION" };
+        }
+        return {
+          ok: existing.status === "reserved" || existing.status === "finalized",
+          idempotent: true,
+          operationId,
+          status: existing.status,
+          used: ctr.usedCount,
+          reserved: ctr.reservedCount
+        };
+      }
+      if (limit !== null && limit !== undefined && (ctr.usedCount + ctr.reservedCount) >= limit) {
+        return { ok: false, reason: "QUOTA_EXCEEDED", used: ctr.usedCount, reserved: ctr.reservedCount, limit };
+      }
+      ctr.reservedCount += 1;
+      ctr.updatedAt = now;
+      memPaymentStore.usageOperations.set(operationId, {
+        operationId, userId, periodKey, metricKey, environment, status: "reserved", metadata, expiresAt, createdAt: now, updatedAt: now
+      });
+      return { ok: true, operationId, status: "reserved", used: ctr.usedCount, reserved: ctr.reservedCount, limit };
+    };
+    const next = memTxQueue.then(run, run);
+    memTxQueue = next.catch(() => {});
+    return next;
+  },
+
+  async finalizeUsageOperation(operationId, userId) {
+    const now = Date.now();
+    if (usePg && pool) {
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const res = await client.query(
+          "SELECT * FROM usage_operations WHERE operation_id = $1 FOR UPDATE",
+          [operationId]
+        );
+        if (!res.rows.length) {
+          await client.query("COMMIT");
+          return { ok: false, error: "Operation not found" };
+        }
+        const op = res.rows[0];
+        if (op.user_id !== userId) {
+          await client.query("COMMIT");
+          return { ok: false, forbidden: true, statusCode: 403, error: "Forbidden: operation belongs to another user" };
+        }
+        if (op.status === "finalized") {
+          await client.query("COMMIT");
+          return { ok: true, idempotent: true, status: "finalized" };
+        }
+        if (op.status === "released") {
+          await client.query("COMMIT");
+          return { ok: false, error: "Operation already released" };
+        }
+        await client.query(
+          "UPDATE usage_operations SET status = 'finalized', updated_at = $1 WHERE operation_id = $2",
+          [now, operationId]
+        );
+        if (op.status === "reserved") {
+          await client.query(
+            `UPDATE usage_counters
+             SET used_count = used_count + 1,
+                 reserved_count = GREATEST(0, reserved_count - 1),
+                 updated_at = $1
+             WHERE user_id = $2 AND period_key = $3 AND metric_key = $4 AND environment = $5`,
+            [now, op.user_id, op.period_key, op.metric_key, op.environment || "live"]
+          );
+        } else {
+          await client.query(
+            `UPDATE usage_counters SET used_count = used_count + 1, updated_at = $1
+             WHERE user_id = $2 AND period_key = $3 AND metric_key = $4 AND environment = $5`,
+            [now, op.user_id, op.period_key, op.metric_key, op.environment || "live"]
+          );
+        }
+        await client.query("COMMIT");
+        return { ok: true, status: "finalized" };
+      } catch (err) {
+        try { await client.query("ROLLBACK"); } catch (e) {}
+        throw err;
+      } finally {
+        client.release();
+      }
+    }
+
+    const op = memPaymentStore.usageOperations.get(operationId);
+    if (!op) return { ok: false, error: "Operation not found" };
+    if (op.userId !== userId) return { ok: false, forbidden: true, statusCode: 403, error: "Forbidden: operation belongs to another user" };
+    if (op.status === "finalized") return { ok: true, idempotent: true, status: "finalized" };
+    if (op.status === "released") return { ok: false, error: "Operation already released" };
+    const ctr = memPaymentStore.usageCounters.get(`${op.userId}:${op.periodKey}:${op.environment || "live"}:${op.metricKey}`);
+    if (ctr) {
+      if (op.status === "reserved") ctr.reservedCount = Math.max(0, ctr.reservedCount - 1);
+      ctr.usedCount += 1;
+      ctr.updatedAt = now;
+    }
+    op.status = "finalized";
+    op.updatedAt = now;
+    return { ok: true, status: "finalized" };
+  },
+
+  async releaseUsageOperation(operationId, userId) {
+    const now = Date.now();
+    if (usePg && pool) {
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const res = await client.query(
+          "SELECT * FROM usage_operations WHERE operation_id = $1 FOR UPDATE",
+          [operationId]
+        );
+        if (!res.rows.length) {
+          await client.query("COMMIT");
+          return { ok: false, error: "Operation not found" };
+        }
+        const op = res.rows[0];
+        if (op.user_id !== userId) {
+          await client.query("COMMIT");
+          return { ok: false, forbidden: true, statusCode: 403, error: "Forbidden: operation belongs to another user" };
+        }
+        if (op.status === "released") {
+          await client.query("COMMIT");
+          return { ok: true, idempotent: true, status: "released" };
+        }
+        if (op.status === "finalized") {
+          await client.query("COMMIT");
+          return { ok: false, error: "Operation already finalized" };
+        }
+        await client.query(
+          "UPDATE usage_operations SET status = 'released', updated_at = $1 WHERE operation_id = $2",
+          [now, operationId]
+        );
+        if (op.status === "reserved") {
+          await client.query(
+            `UPDATE usage_counters SET reserved_count = GREATEST(0, reserved_count - 1), updated_at = $1
+             WHERE user_id = $2 AND period_key = $3 AND metric_key = $4 AND environment = $5`,
+            [now, op.user_id, op.period_key, op.metric_key, op.environment || "live"]
+          );
+        }
+        await client.query("COMMIT");
+        return { ok: true, status: "released" };
+      } catch (err) {
+        try { await client.query("ROLLBACK"); } catch (e) {}
+        throw err;
+      } finally {
+        client.release();
+      }
+    }
+
+    const op = memPaymentStore.usageOperations.get(operationId);
+    if (!op) return { ok: false, error: "Operation not found" };
+    if (op.userId !== userId) return { ok: false, forbidden: true, statusCode: 403, error: "Forbidden: operation belongs to another user" };
+    if (op.status === "released") return { ok: true, idempotent: true, status: "released" };
+    if (op.status === "finalized") return { ok: false, error: "Operation already finalized" };
+    const ctr = memPaymentStore.usageCounters.get(`${op.userId}:${op.periodKey}:${op.environment || "live"}:${op.metricKey}`);
+    if (ctr && op.status === "reserved") {
+      ctr.reservedCount = Math.max(0, ctr.reservedCount - 1);
+      ctr.updatedAt = now;
+    }
+    op.status = "released";
+    op.updatedAt = now;
+    return { ok: true, status: "released" };
+  },
+
+  // ── Receipts, Admin Audit Logs, Admin Queries & Funnel Analytics ──
+  async getReceiptsByUser(userId, environment = null) {
+    if (usePg && pool) {
+      const q = environment
+        ? "SELECT * FROM payment_receipts WHERE user_id = $1 AND environment = $2 ORDER BY created_at DESC LIMIT 50"
+        : "SELECT * FROM payment_receipts WHERE user_id = $1 ORDER BY created_at DESC LIMIT 50";
+      const params = environment ? [userId, environment] : [userId];
+      const res = await pool.query(q, params);
+      return res.rows.map(mapPgReceipt);
+    }
+    return Array.from(memPaymentStore.receipts.values())
+      .filter(r => r.userId === userId && (!environment || r.environment === environment))
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .slice(0, 50);
+  },
+
+  async getReceiptByPaymentIdForUser(razorpayPaymentId, userId, environment = null) {
+    if (usePg && pool) {
+      const q = environment
+        ? "SELECT * FROM payment_receipts WHERE razorpay_payment_id = $1 AND user_id = $2 AND environment = $3 LIMIT 1"
+        : "SELECT * FROM payment_receipts WHERE razorpay_payment_id = $1 AND user_id = $2 ORDER BY created_at DESC LIMIT 1";
+      const params = environment ? [razorpayPaymentId, userId, environment] : [razorpayPaymentId, userId];
+      const res = await pool.query(q, params);
+      return res.rows.length ? mapPgReceipt(res.rows[0]) : null;
+    }
+    return Array.from(memPaymentStore.receipts.values()).find(
+      r => r.razorpayPaymentId === razorpayPaymentId && r.userId === userId && (!environment || r.environment === environment)
+    ) || null;
+  },
+
+  async markReceiptAnimationSeen(receiptId, userId) {
+    const now = Date.now();
+    if (usePg && pool) {
+      const res = await pool.query(
+        "UPDATE payment_receipts SET animation_seen_at = COALESCE(animation_seen_at, $1) WHERE receipt_id = $2 AND user_id = $3 RETURNING animation_seen_at",
+        [now, receiptId, userId]
+      );
+      return res.rows.length ? Number(res.rows[0].animation_seen_at) : null;
+    }
+    const r = memPaymentStore.receipts.get(receiptId);
+    if (!r || r.userId !== userId) return null;
+    if (!r.animationSeenAt) r.animationSeenAt = now;
+    return r.animationSeenAt;
+  },
+
+  async recordAdminAuditLog(entry) {
+    const id = entry.id || `aud_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const row = {
+      id,
+      adminUserId: String(entry.adminUserId || "admin"),
+      adminEmail: entry.adminEmail || null,
+      action: String(entry.action || "unknown"),
+      targetUserId: entry.targetUserId || null,
+      environment: entry.environment || null,
+      reason: entry.reason || null,
+      metadata: entry.metadata || {},
+      createdAt: entry.createdAt || Date.now()
+    };
+    if (usePg && pool) {
+      await pool.query(
+        `INSERT INTO admin_audit_logs (id, admin_user_id, admin_email, action, target_user_id, environment, reason, metadata, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        [row.id, row.adminUserId, row.adminEmail, row.action, row.targetUserId, row.environment, row.reason, JSON.stringify(row.metadata), row.createdAt]
+      );
+      return row;
+    }
+    memPaymentStore.adminAuditLogs.unshift(row);
+    if (memPaymentStore.adminAuditLogs.length > 500) memPaymentStore.adminAuditLogs.length = 500;
+    return row;
+  },
+
+  async getAdminAuditLogs(limit = 50) {
+    if (usePg && pool) {
+      const res = await pool.query("SELECT * FROM admin_audit_logs ORDER BY created_at DESC LIMIT $1", [limit]);
+      return res.rows.map(r => ({
+        id: r.id,
+        adminUserId: r.admin_user_id,
+        adminEmail: r.admin_email,
+        action: r.action,
+        targetUserId: r.target_user_id,
+        environment: r.environment,
+        reason: r.reason,
+        metadata: r.metadata || {},
+        createdAt: Number(r.created_at)
+      }));
+    }
+    return memPaymentStore.adminAuditLogs.slice(0, limit);
+  },
+
+  async recordAnalyticsEvent(evt) {
+    const id = `evt_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const row = {
+      id,
+      eventName: String(evt.eventName || "unknown").slice(0, 64),
+      userId: evt.userId || null,
+      environment: evt.environment || null,
+      source: evt.source ? String(evt.source).slice(0, 64) : null,
+      metadata: evt.metadata || {},
+      createdAt: evt.createdAt || Date.now()
+    };
+    if (usePg && pool) {
+      await pool.query(
+        `INSERT INTO analytics_events (id, event_name, user_id, environment, source, metadata, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [row.id, row.eventName, row.userId, row.environment, row.source, JSON.stringify(row.metadata), row.createdAt]
+      );
+      return row;
+    }
+    memPaymentStore.analyticsEvents.unshift(row);
+    if (memPaymentStore.analyticsEvents.length > 2000) memPaymentStore.analyticsEvents.length = 2000;
+    return row;
+  },
+
+  async getAdminDashboardSourceData({ since = 0 } = {}) {
+    const safeSince = Number.isFinite(Number(since)) ? Math.max(0, Number(since)) : 0;
+    if (usePg && pool) {
+      const warnings = [];
+      const safeQuery = async (name, sql, params = []) => {
+        try {
+          return await pool.query(sql, params);
+        } catch (err) {
+          console.error("[ADMIN_DASHBOARD_QUERY_ERROR]", name, err?.code || "ERR", err?.message || err);
+          warnings.push(`${name}:${err?.code || "ERR"}`);
+          return { rows: [] };
+        }
+      };
+
+      const [usersRes, eventsRes, paymentsRes, refundsRes, reportsRes, profilesRes, appsRes] = await Promise.all([
+        safeQuery(
+          "users",
+          `SELECT id, role, tier, status, created_at, last_active_at, last_sync,
+                  extension_version, extension_browser, extension_connected_at
+           FROM users`
+        ),
+        safeQuery(
+          "analytics_events",
+          `SELECT id, event_name, user_id, environment, source, metadata, created_at
+           FROM analytics_events
+           WHERE created_at >= $1
+           ORDER BY created_at DESC
+           LIMIT 5000`,
+          [safeSince]
+        ),
+        safeQuery(
+          "payments",
+          `SELECT user_id, environment, amount AS amount_paise, payment_status AS status, created_at
+           FROM payments
+           WHERE created_at >= $1`,
+          [safeSince]
+        ),
+        safeQuery(
+          "refunds",
+          `SELECT environment, amount AS amount_paise, refund_status AS status, created_at
+           FROM refunds
+           WHERE created_at >= $1`,
+          [safeSince]
+        ),
+        safeQuery(
+          "reports",
+          `SELECT COUNT(*)::int AS cnt FROM reports WHERE status IS NULL OR status = 'open' OR status = 'pending'`
+        ),
+        safeQuery(
+          "profiles",
+          `SELECT COUNT(*)::int AS cnt FROM userdata WHERE profile IS NOT NULL`
+        ),
+        safeQuery(
+          "applications",
+          `SELECT applications FROM userdata WHERE applications IS NOT NULL`
+        )
+      ]);
+      let totalApplications = 0;
+      for (const row of appsRes.rows || []) {
+        try {
+          const parsed = typeof row.applications === "string"
+            ? (row.applications.trim() ? JSON.parse(row.applications) : [])
+            : row.applications;
+          if (Array.isArray(parsed)) totalApplications += parsed.length;
+        } catch (_) {}
+      }
+      return {
+        users: usersRes.rows,
+        events: eventsRes.rows,
+        payments: paymentsRes.rows,
+        refunds: refundsRes.rows,
+        pendingReports: Number(reportsRes.rows?.[0]?.cnt || 0),
+        totalProfiles: Number(profilesRes.rows?.[0]?.cnt || 0),
+        totalApplications,
+        warnings
+      };
+    }
+
+    const registry = loadRegistry();
+    return {
+      users: registry.map(u => ({
+        id: u.id,
+        role: u.role || "user",
+        tier: u.tier || "free",
+        status: u.status || "active",
+        createdAt: Number(u.createdAt || 0),
+        lastActiveAt: Number(u.lastActiveAt || u.lastSync || 0),
+        extensionVersion: u.extensionVersion || "",
+        extensionBrowser: u.extensionBrowser || "",
+        extensionConnectedAt: Number(u.extensionConnectedAt || 0)
+      })),
+      events: (memPaymentStore.analyticsEvents || []).filter(e => Number(e.createdAt || 0) >= safeSince),
+      payments: Array.from(memPaymentStore.payments?.values ? memPaymentStore.payments.values() : []).filter(p => Number(p.createdAt || 0) >= safeSince),
+      refunds: Array.from(memPaymentStore.refunds?.values ? memPaymentStore.refunds.values() : []).filter(r => Number(r.createdAt || 0) >= safeSince),
+      pendingReports: 0,
+      totalProfiles: 0,
+      totalApplications: 0
+    };
+  },
+
+  async getAnalyticsSummary(environment = null) {
+    const counts = {};
+    if (usePg && pool) {
+      const q = environment
+        ? "SELECT event_name, COUNT(*)::int AS cnt FROM analytics_events WHERE environment = $1 GROUP BY event_name"
+        : "SELECT event_name, COUNT(*)::int AS cnt FROM analytics_events GROUP BY event_name";
+      const res = await pool.query(q, environment ? [environment] : []);
+      for (const r of res.rows) counts[r.event_name] = Number(r.cnt || 0);
+      return counts;
+    }
+    for (const e of memPaymentStore.analyticsEvents) {
+      if (!environment || e.environment === environment) {
+        counts[e.eventName] = (counts[e.eventName] || 0) + 1;
+      }
+    }
+    return counts;
+  },
+
+  async getAdminPayments({ environment = null, limit = 100 } = {}) {
+    if (usePg && pool) {
+      const q = environment
+        ? "SELECT * FROM payments WHERE environment = $1 ORDER BY created_at DESC LIMIT $2"
+        : "SELECT * FROM payments ORDER BY created_at DESC LIMIT $1";
+      const res = await pool.query(q, environment ? [environment, limit] : [limit]);
+      return res.rows.map(mapPgPayment);
+    }
+    return Array.from(memPaymentStore.payments.values())
+      .filter(p => !environment || p.environment === environment)
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .slice(0, limit);
+  },
+
+  async getAdminWebhooks({ environment = null, limit = 100 } = {}) {
+    if (usePg && pool) {
+      const q = environment
+        ? "SELECT * FROM webhook_events WHERE environment = $1 ORDER BY received_at DESC LIMIT $2"
+        : "SELECT * FROM webhook_events ORDER BY received_at DESC LIMIT $1";
+      const res = await pool.query(q, environment ? [environment, limit] : [limit]);
+      return res.rows.map(mapPgWebhook);
+    }
+    return Array.from(memPaymentStore.webhooks.values())
+      .filter(w => !environment || w.environment === environment)
+      .sort((a, b) => b.receivedAt - a.receivedAt)
+      .slice(0, limit);
+  },
+
+  async getAdminRefunds({ environment = null, limit = 100 } = {}) {
+    if (usePg && pool) {
+      const q = environment
+        ? "SELECT * FROM refunds WHERE environment = $1 ORDER BY created_at DESC LIMIT $2"
+        : "SELECT * FROM refunds ORDER BY created_at DESC LIMIT $1";
+      const res = await pool.query(q, environment ? [environment, limit] : [limit]);
+      return res.rows.map(mapPgRefund);
+    }
+    return Array.from(memPaymentStore.refunds.values())
+      .filter(r => !environment || r.environment === environment)
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .slice(0, limit);
+  },
+
+  // ── Help & Feedback Repository ────────────────────────────────────
+  async createFeedback(fb) {
+    const now = Date.now();
+    const row = {
+      id: fb.id || `fb_${now}_${Math.random().toString(36).slice(2, 8)}`,
+      userId: fb.userId || null,
+      reporterName: fb.reporterName || "",
+      reporterEmail: fb.reporterEmail || "",
+      category: String(fb.category || "other"),
+      subject: String(fb.subject || ""),
+      message: String(fb.message || ""),
+      pageUrl: fb.pageUrl || "",
+      screenshots: Array.isArray(fb.screenshots) ? fb.screenshots : [],
+      metadata: fb.metadata && typeof fb.metadata === "object" ? fb.metadata : {},
+      status: "new",
+      adminNotes: "",
+      resolvedAt: null,
+      createdAt: now,
+      updatedAt: now
+    };
+    if (usePg && pool) {
+      await pool.query(
+        `INSERT INTO feedbacks (id, user_id, reporter_name, reporter_email, category, subject, message, page_url, screenshots, metadata, status, admin_notes, resolved_at, created_at, updated_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
+        [
+          row.id, row.userId, row.reporterName, row.reporterEmail, row.category,
+          row.subject, row.message, row.pageUrl, JSON.stringify(row.screenshots),
+          JSON.stringify(row.metadata), row.status, row.adminNotes, row.resolvedAt,
+          row.createdAt, row.updatedAt
+        ]
+      );
+      return row;
+    }
+    const list = loadFeedbacksFile();
+    list.unshift(row);
+    await saveFeedbacksFile(list);
+    return row;
+  },
+
+  async getFeedbacks({ category = null, status = null, fromMs = null, toMs = null, hasScreenshots = null, q = null, sort = "newest", limit = 200 } = {}) {
+    let rows = [];
+    if (usePg && pool) {
+      const res = await pool.query("SELECT * FROM feedbacks ORDER BY created_at DESC LIMIT 500");
+      rows = res.rows.map(mapPgFeedback);
+    } else {
+      rows = loadFeedbacksFile();
+    }
+
+    const summary = {
+      total: rows.length,
+      newCount: rows.filter(r => r.status === "new").length,
+      inReviewCount: rows.filter(r => r.status === "in_review").length,
+      resolvedCount: rows.filter(r => r.status === "resolved").length,
+      archivedCount: rows.filter(r => r.status === "archived").length,
+      withScreenshotsCount: rows.filter(r => Array.isArray(r.screenshots) && r.screenshots.length > 0).length
+    };
+
+    const queryLower = q ? String(q).trim().toLowerCase() : "";
+    let filtered = rows.filter(r => {
+      if (category && category !== "all" && r.category !== category) return false;
+      if (status && status !== "all" && r.status !== status) return false;
+      if (fromMs !== null && Number.isFinite(fromMs) && r.createdAt < fromMs) return false;
+      if (toMs !== null && Number.isFinite(toMs) && r.createdAt > toMs) return false;
+      if (hasScreenshots === true && (!Array.isArray(r.screenshots) || r.screenshots.length === 0)) return false;
+      if (queryLower) {
+        const hay = `${r.id} ${r.subject} ${r.message} ${r.reporterEmail} ${r.reporterName} ${r.category}`.toLowerCase();
+        if (!hay.includes(queryLower)) return false;
+      }
+      return true;
+    });
+
+    filtered.sort((a, b) => sort === "oldest" ? (a.createdAt - b.createdAt) : (b.createdAt - a.createdAt));
+    return { summary, feedbacks: filtered.slice(0, limit) };
+  },
+
+  async updateFeedback(id, { status = null, adminNotes = null } = {}) {
+    const now = Date.now();
+    if (usePg && pool) {
+      const existing = await pool.query("SELECT * FROM feedbacks WHERE id = $1", [id]);
+      if (!existing.rows.length) return null;
+      const cur = mapPgFeedback(existing.rows[0]);
+      const nextStatus = status || cur.status;
+      const nextNotes = adminNotes !== null ? String(adminNotes) : cur.adminNotes;
+      const resolvedAt = nextStatus === "resolved" ? (cur.resolvedAt || now) : (nextStatus === "new" ? null : cur.resolvedAt);
+      await pool.query(
+        "UPDATE feedbacks SET status = $1, admin_notes = $2, resolved_at = $3, updated_at = $4 WHERE id = $5",
+        [nextStatus, nextNotes, resolvedAt, now, id]
+      );
+      return { ...cur, status: nextStatus, adminNotes: nextNotes, resolvedAt, updatedAt: now };
+    }
+    const list = loadFeedbacksFile();
+    const idx = list.findIndex(f => f.id === id);
+    if (idx === -1) return null;
+    const cur = list[idx];
+    const nextStatus = status || cur.status;
+    const nextNotes = adminNotes !== null ? String(adminNotes) : cur.adminNotes;
+    const resolvedAt = nextStatus === "resolved" ? (cur.resolvedAt || now) : (nextStatus === "new" ? null : cur.resolvedAt);
+    list[idx] = { ...cur, status: nextStatus, adminNotes: nextNotes, resolvedAt, updatedAt: now };
+    await saveFeedbacksFile(list);
+    return list[idx];
+  },
+
+  // ── Admin Console Persistent Configuration, Portals, Security, Email & BI ──
+  getPoolStats() {
+    if (usePg && pool) {
+      return {
+        pgActive: true,
+        totalCount: pool.totalCount,
+        idleCount: pool.idleCount,
+        waitingCount: pool.waitingCount
+      };
+    }
+    return { pgActive: false, totalCount: 0, idleCount: 0, waitingCount: 0 };
+  },
+
+  async getPlatformConfig(key) {
+    if (usePg && pool) {
+      const res = await pool.query("SELECT value, updated_by, updated_at FROM platform_config WHERE key = $1", [key]);
+      if (!res.rows.length) return null;
+      return { value: res.rows[0].value, updatedBy: res.rows[0].updated_by || null, updatedAt: Number(res.rows[0].updated_at) };
+    }
+    if (!memPaymentStore.platformConfigs) memPaymentStore.platformConfigs = new Map();
+    return memPaymentStore.platformConfigs.get(key) || null;
+  },
+
+  async savePlatformConfig(key, value, adminUserId = "system", reason = "") {
+    const now = Date.now();
+    const revId = `cfg_${now}_${Math.random().toString(36).slice(2, 7)}`;
+    if (usePg && pool) {
+      await pool.query(
+        `INSERT INTO platform_config (key, value, updated_by, updated_at)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at`,
+        [key, JSON.stringify(value), adminUserId, now]
+      );
+      await pool.query(
+        `INSERT INTO platform_config_revisions (id, config_key, value, updated_by, reason, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [revId, key, JSON.stringify(value), adminUserId, String(reason || "").slice(0, 500), now]
+      );
+      return { key, value, updatedBy: adminUserId, updatedAt: now };
+    }
+    if (!memPaymentStore.platformConfigs) memPaymentStore.platformConfigs = new Map();
+    if (!memPaymentStore.platformConfigRevisions) memPaymentStore.platformConfigRevisions = [];
+    const entry = { value, updatedBy: adminUserId, updatedAt: now };
+    memPaymentStore.platformConfigs.set(key, entry);
+    memPaymentStore.platformConfigRevisions.unshift({ id: revId, configKey: key, value, updatedBy: adminUserId, reason, createdAt: now });
+    if (memPaymentStore.platformConfigRevisions.length > 200) memPaymentStore.platformConfigRevisions.length = 200;
+    return { key, ...entry };
+  },
+
+  async getPlatformConfigRevisions(key, limit = 20) {
+    if (usePg && pool) {
+      const res = await pool.query(
+        "SELECT * FROM platform_config_revisions WHERE config_key = $1 ORDER BY created_at DESC LIMIT $2",
+        [key, limit]
+      );
+      return res.rows.map(r => ({
+        id: r.id,
+        configKey: r.config_key,
+        value: r.value,
+        updatedBy: r.updated_by,
+        reason: r.reason || "",
+        createdAt: Number(r.created_at)
+      }));
+    }
+    const list = memPaymentStore.platformConfigRevisions || [];
+    return list.filter(r => r.configKey === key).slice(0, limit);
+  },
+
+  async getPortalConfigs() {
+    if (usePg && pool) {
+      const res = await pool.query("SELECT * FROM portal_configs ORDER BY tier ASC, name ASC");
+      return res.rows.map(r => ({
+        portalKey: r.portal_key,
+        name: r.name,
+        domain: r.domain,
+        urlPattern: r.url_pattern,
+        tier: Number(r.tier || 2),
+        enabled: Boolean(r.enabled),
+        draftFields: r.draft_fields || null,
+        publishedFields: r.published_fields || {},
+        version: Number(r.version || 1),
+        compatibilityStatus: r.compatibility_status || "unverified",
+        lastVerifiedAt: r.last_verified_at ? Number(r.last_verified_at) : null,
+        failureCount: Number(r.failure_count || 0),
+        updatedBy: r.updated_by || null,
+        updatedAt: Number(r.updated_at)
+      }));
+    }
+    if (!memPaymentStore.portalConfigs) memPaymentStore.portalConfigs = new Map();
+    return Array.from(memPaymentStore.portalConfigs.values());
+  },
+
+  async savePortalConfigDraft(portalKey, data, adminUserId = "admin") {
+    const now = Date.now();
+    if (usePg && pool) {
+      const existing = await pool.query("SELECT * FROM portal_configs WHERE portal_key = $1", [portalKey]);
+      if (!existing.rows.length) {
+        await pool.query(
+          `INSERT INTO portal_configs (portal_key, name, domain, url_pattern, tier, enabled, draft_fields, published_fields, version, compatibility_status, updated_by, updated_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 1, $9, $10, $11)`,
+          [
+            portalKey, data.name, data.domain, data.urlPattern, Number(data.tier || 2),
+            data.enabled !== false, JSON.stringify(data.fields || {}), JSON.stringify(data.publishedFields || data.fields || {}),
+            data.compatibilityStatus || "draft", adminUserId, now
+          ]
+        );
+      } else {
+        await pool.query(
+          `UPDATE portal_configs
+           SET name = COALESCE($2, name),
+               domain = COALESCE($3, domain),
+               url_pattern = COALESCE($4, url_pattern),
+               tier = COALESCE($5, tier),
+               enabled = COALESCE($6, enabled),
+               draft_fields = $7,
+               compatibility_status = COALESCE($8, compatibility_status),
+               updated_by = $9,
+               updated_at = $10
+           WHERE portal_key = $1`,
+          [
+            portalKey, data.name || null, data.domain || null, data.urlPattern || null,
+            data.tier ? Number(data.tier) : null, typeof data.enabled === "boolean" ? data.enabled : null,
+            JSON.stringify(data.fields || {}), data.compatibilityStatus || null, adminUserId, now
+          ]
+        );
+      }
+      const out = await pool.query("SELECT * FROM portal_configs WHERE portal_key = $1", [portalKey]);
+      const r = out.rows[0];
+      return {
+        portalKey: r.portal_key, name: r.name, domain: r.domain, urlPattern: r.url_pattern,
+        tier: Number(r.tier), enabled: Boolean(r.enabled), draftFields: r.draft_fields,
+        publishedFields: r.published_fields, version: Number(r.version),
+        compatibilityStatus: r.compatibility_status, lastVerifiedAt: r.last_verified_at ? Number(r.last_verified_at) : null,
+        failureCount: Number(r.failure_count || 0), updatedBy: r.updated_by, updatedAt: Number(r.updated_at)
+      };
+    }
+    if (!memPaymentStore.portalConfigs) memPaymentStore.portalConfigs = new Map();
+    const cur = memPaymentStore.portalConfigs.get(portalKey) || { version: 1, failureCount: 0, publishedFields: {} };
+    const next = {
+      ...cur,
+      portalKey,
+      name: data.name || cur.name || portalKey,
+      domain: data.domain || cur.domain || "",
+      urlPattern: data.urlPattern || cur.urlPattern || "",
+      tier: Number(data.tier || cur.tier || 2),
+      enabled: typeof data.enabled === "boolean" ? data.enabled : (cur.enabled !== false),
+      draftFields: data.fields || cur.draftFields || {},
+      publishedFields: cur.publishedFields || data.publishedFields || {},
+      compatibilityStatus: data.compatibilityStatus || cur.compatibilityStatus || "draft",
+      updatedBy: adminUserId,
+      updatedAt: now
+    };
+    memPaymentStore.portalConfigs.set(portalKey, next);
+    return next;
+  },
+
+  async publishPortalConfig(portalKey, adminUserId = "admin", note = "") {
+    const now = Date.now();
+    const revId = `prev_${now}_${Math.random().toString(36).slice(2, 7)}`;
+    if (usePg && pool) {
+      const existing = await pool.query("SELECT * FROM portal_configs WHERE portal_key = $1", [portalKey]);
+      if (!existing.rows.length) return null;
+      const cur = existing.rows[0];
+      const fieldsToPublish = cur.draft_fields || cur.published_fields || {};
+      const nextVersion = Number(cur.version || 0) + 1;
+      await pool.query(
+        `UPDATE portal_configs
+         SET published_fields = $2, draft_fields = NULL, version = $3, compatibility_status = 'verified', last_verified_at = $4, updated_by = $5, updated_at = $4
+         WHERE portal_key = $1`,
+        [portalKey, JSON.stringify(fieldsToPublish), nextVersion, now, adminUserId]
+      );
+      await pool.query(
+        `INSERT INTO portal_config_revisions (id, portal_key, version, fields, updated_by, note, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [revId, portalKey, nextVersion, JSON.stringify(fieldsToPublish), adminUserId, String(note || "Published").slice(0, 300), now]
+      );
+      const out = await pool.query("SELECT * FROM portal_configs WHERE portal_key = $1", [portalKey]);
+      const r = out.rows[0];
+      return {
+        portalKey: r.portal_key, name: r.name, domain: r.domain, urlPattern: r.url_pattern,
+        tier: Number(r.tier), enabled: Boolean(r.enabled), draftFields: r.draft_fields,
+        publishedFields: r.published_fields, version: Number(r.version),
+        compatibilityStatus: r.compatibility_status, lastVerifiedAt: Number(r.last_verified_at),
+        failureCount: Number(r.failure_count || 0), updatedBy: r.updated_by, updatedAt: Number(r.updated_at)
+      };
+    }
+    if (!memPaymentStore.portalConfigs) memPaymentStore.portalConfigs = new Map();
+    if (!memPaymentStore.portalConfigRevisions) memPaymentStore.portalConfigRevisions = [];
+    const cur = memPaymentStore.portalConfigs.get(portalKey);
+    if (!cur) return null;
+    const fieldsToPublish = cur.draftFields || cur.publishedFields || {};
+    const nextVersion = Number(cur.version || 0) + 1;
+    const next = {
+      ...cur,
+      publishedFields: fieldsToPublish,
+      draftFields: null,
+      version: nextVersion,
+      compatibilityStatus: "verified",
+      lastVerifiedAt: now,
+      updatedBy: adminUserId,
+      updatedAt: now
+    };
+    memPaymentStore.portalConfigs.set(portalKey, next);
+    memPaymentStore.portalConfigRevisions.unshift({ id: revId, portalKey, version: nextVersion, fields: fieldsToPublish, updatedBy: adminUserId, note, createdAt: now });
+    return next;
+  },
+
+  async rollbackPortalConfig(portalKey, targetVersion, adminUserId = "admin") {
+    const now = Date.now();
+    if (usePg && pool) {
+      const revRes = await pool.query(
+        "SELECT * FROM portal_config_revisions WHERE portal_key = $1 AND version = $2",
+        [portalKey, Number(targetVersion)]
+      );
+      if (!revRes.rows.length) return null;
+      const rev = revRes.rows[0];
+      const curRes = await pool.query("SELECT version FROM portal_configs WHERE portal_key = $1", [portalKey]);
+      const nextVer = (curRes.rows.length ? Number(curRes.rows[0].version) : Number(targetVersion)) + 1;
+      await pool.query(
+        `UPDATE portal_configs SET published_fields = $2, draft_fields = NULL, version = $3, updated_by = $4, updated_at = $5 WHERE portal_key = $1`,
+        [portalKey, JSON.stringify(rev.fields), nextVer, adminUserId, now]
+      );
+      const revId = `prev_${now}_${Math.random().toString(36).slice(2, 7)}`;
+      await pool.query(
+        `INSERT INTO portal_config_revisions (id, portal_key, version, fields, updated_by, note, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [revId, portalKey, nextVer, JSON.stringify(rev.fields), adminUserId, `Rollback to v${targetVersion}`, now]
+      );
+      return { portalKey, version: nextVer, fields: rev.fields };
+    }
+    const revs = memPaymentStore.portalConfigRevisions || [];
+    const rev = revs.find(r => r.portalKey === portalKey && Number(r.version) === Number(targetVersion));
+    if (!rev) return null;
+    const cur = memPaymentStore.portalConfigs?.get(portalKey);
+    if (!cur) return null;
+    const nextVer = Number(cur.version || 1) + 1;
+    cur.publishedFields = rev.fields;
+    cur.draftFields = null;
+    cur.version = nextVer;
+    cur.updatedBy = adminUserId;
+    cur.updatedAt = now;
+    return { portalKey, version: nextVer, fields: rev.fields };
+  },
+
+  async getPortalConfigRevisions(portalKey, limit = 20) {
+    if (usePg && pool) {
+      const res = await pool.query(
+        "SELECT * FROM portal_config_revisions WHERE portal_key = $1 ORDER BY version DESC LIMIT $2",
+        [portalKey, limit]
+      );
+      return res.rows.map(r => ({
+        id: r.id, portalKey: r.portal_key, version: Number(r.version), fields: r.fields,
+        updatedBy: r.updated_by, note: r.note || "", createdAt: Number(r.created_at)
+      }));
+    }
+    return (memPaymentStore.portalConfigRevisions || []).filter(r => r.portalKey === portalKey).slice(0, limit);
+  },
+
+  async recordSecurityEvent(evt) {
+    const now = Date.now();
+    const id = `sec_${now}_${Math.random().toString(36).slice(2, 7)}`;
+    const row = {
+      id,
+      eventType: String(evt.eventType || "security_event").slice(0, 64),
+      severity: ["info", "warning", "high", "critical"].includes(evt.severity) ? evt.severity : "info",
+      actorId: evt.actorId ? String(evt.actorId).slice(0, 128) : null,
+      targetId: evt.targetId ? String(evt.targetId).slice(0, 128) : null,
+      ipHash: evt.ipHash ? String(evt.ipHash).slice(0, 64) : null,
+      summary: String(evt.summary || "").slice(0, 500),
+      metadata: evt.metadata || {},
+      createdAt: now
+    };
+    if (usePg && pool) {
+      await pool.query(
+        `INSERT INTO security_events (id, event_type, severity, actor_id, target_id, ip_hash, summary, metadata, created_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+        [row.id, row.eventType, row.severity, row.actorId, row.targetId, row.ipHash, row.summary, JSON.stringify(row.metadata), row.createdAt]
+      ).catch(() => {});
+      return row;
+    }
+    if (!memPaymentStore.securityEvents) memPaymentStore.securityEvents = [];
+    memPaymentStore.securityEvents.unshift(row);
+    if (memPaymentStore.securityEvents.length > 500) memPaymentStore.securityEvents.length = 500;
+    return row;
+  },
+
+  async getSecurityEvents({ eventType = null, limit = 100 } = {}) {
+    if (usePg && pool) {
+      const q = eventType
+        ? "SELECT * FROM security_events WHERE event_type = $1 ORDER BY created_at DESC LIMIT $2"
+        : "SELECT * FROM security_events ORDER BY created_at DESC LIMIT $1";
+      const res = await pool.query(q, eventType ? [eventType, limit] : [limit]);
+      return res.rows.map(r => ({
+        id: r.id, eventType: r.event_type, severity: r.severity, actorId: r.actor_id,
+        targetId: r.target_id, ipHash: r.ip_hash, summary: r.summary, metadata: r.metadata || {}, createdAt: Number(r.created_at)
+      }));
+    }
+    const list = memPaymentStore.securityEvents || [];
+    return (eventType ? list.filter(e => e.eventType === eventType) : list).slice(0, limit);
+  },
+
+  async recordEmailAttempt(rec) {
+    const now = rec.createdAt || Date.now();
+    const id = rec.id || `eml_${now}_${Math.random().toString(36).slice(2, 7)}`;
+    if (usePg && pool) {
+      await pool.query(
+        `INSERT INTO email_attempts (id, recipient_masked, template, status, provider, idempotency_key, error_message, created_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+        [id, rec.recipientMasked || "", rec.template || "generic", rec.status || "unknown", rec.provider || "disabled", rec.idempotencyKey || null, rec.errorMessage || null, now]
+      ).catch(() => {});
+    }
+    return { id, ...rec, createdAt: now };
+  },
+
+  async getEmailAttempts(limit = 50) {
+    if (usePg && pool) {
+      const res = await pool.query("SELECT * FROM email_attempts ORDER BY created_at DESC LIMIT $1", [limit]);
+      return res.rows.map(r => ({
+        id: r.id, recipientMasked: r.recipient_masked, template: r.template, status: r.status,
+        provider: r.provider, idempotencyKey: r.idempotency_key, errorMessage: r.error_message, createdAt: Number(r.created_at)
+      }));
+    }
+    return [];
+  },
+
+  async revokeUserSessions(userId, disconnectExtension = false) {
+    const now = Date.now();
+    if (usePg && pool) {
+      const sql = disconnectExtension
+        ? "UPDATE users SET session_revoked_at = $1, passcode_hash = NULL, extension_connected_at = NULL WHERE id = $2"
+        : "UPDATE users SET session_revoked_at = $1 WHERE id = $2";
+      const res = await pool.query(sql, [now, userId]);
+      return res.rowCount > 0;
+    }
+    const registry = loadRegistry();
+    const user = registry.find(u => u.id === userId);
+    if (!user) return false;
+    user.sessionRevokedAt = now;
+    if (disconnectExtension) {
+      user.passcodeHash = null;
+      user.extensionConnectedAt = null;
+    }
+    saveRegistry(registry);
+    return true;
+  },
+
+  async updateUserAdminNotes(userId, notes) {
+    const clean = String(notes || "").slice(0, 2000);
+    if (usePg && pool) {
+      const res = await pool.query("UPDATE users SET admin_notes = $1 WHERE id = $2", [clean, userId]);
+      return res.rowCount > 0;
+    }
+    const registry = loadRegistry();
+    const user = registry.find(u => u.id === userId);
+    if (!user) return false;
+    user.adminNotes = clean;
+    saveRegistry(registry);
+    return true;
+  },
+
+  async touchUserActivity(userId, { authMethod = null, extensionVersion = null, extensionBrowser = null } = {}) {
+    if (!userId) return;
+    const now = Date.now();
+    if (usePg && pool) {
+      await pool.query(
+        `UPDATE users
+         SET last_active_at = $1,
+             auth_method = COALESCE($2, auth_method),
+             extension_version = COALESCE($3, extension_version),
+             extension_browser = COALESCE($4, extension_browser),
+             extension_connected_at = CASE WHEN $3 IS NOT NULL THEN $1 ELSE extension_connected_at END
+         WHERE id = $5`,
+        [now, authMethod, extensionVersion, extensionBrowser, userId]
+      ).catch(() => {});
+      return;
+    }
+    const registry = loadRegistry();
+    const u = registry.find(x => x.id === userId);
+    if (u) {
+      u.lastActiveAt = now;
+      if (authMethod) u.authMethod = authMethod;
+      if (extensionVersion) {
+        u.extensionVersion = extensionVersion;
+        u.extensionConnectedAt = now;
+      }
+      if (extensionBrowser) u.extensionBrowser = extensionBrowser;
+      saveRegistry(registry);
+    }
+  },
+
+  async getUsersPaginated({ q = "", status = "all", tier = "all", role = "all", sortBy = "createdAt", sortDir = "desc", page = 1, pageSize = 25, environment = "live" } = {}) {
+    const maskEmailOp = (em) => {
+      if (!em || typeof em !== "string" || !em.includes("@")) return "";
+      const [u, d] = em.split("@");
+      return (u.length > 2 ? u[0] + "***" + u[u.length - 1] : u[0] + "***") + "@" + d;
+    };
+    const safePage = Math.max(1, Number(page) || 1);
+    const safeSize = Math.min(100, Math.max(1, Number(pageSize) || 25));
+    let rows = [];
+
+    if (usePg && pool) {
+      const res = await pool.query(`
         SELECT u.id, u.email, u.name,
                u.role, u.tier, u.status, u.created_at, u.last_sync,
                u.last_active_at, u.auth_method, u.extension_version, u.extension_browser, u.extension_connected_at,
