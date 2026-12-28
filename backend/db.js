@@ -3487,7 +3487,7 @@ module.exports = {
       if (tier !== "all" && r.tier !== tier) return false;
       if (role !== "all" && r.role !== role) return false;
       if (qLower) {
-        const hay = `${r.id} ${r.name || ""} ${r.emailMasked || ""}`.toLowerCase();
+        const hay = `${r.id} ${r.name || ""} ${r.email || ""} ${r.emailMasked || ""}`.toLowerCase();
         if (!hay.includes(qLower)) return false;
       }
       return true;

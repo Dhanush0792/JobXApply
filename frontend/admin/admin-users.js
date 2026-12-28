@@ -5,7 +5,7 @@ let usersPage = 1;
 let usersRequest;
 let usersSearchTimer;
 
-async function loadUsers(page = usersPage) {
+async function loadUsers(page = usersPage, attempt = 0) {
   usersRequest?.abort();
   const request = new AbortController();
   usersRequest = request;
@@ -13,26 +13,33 @@ async function loadUsers(page = usersPage) {
   const previous = document.getElementById('users-prev');
   const next = document.getElementById('users-next');
   const query = new URLSearchParams({
-    page: String(page),
+    page: String(Math.max(1, Number(page) || 1)),
     q: document.getElementById('search-input').value.trim(),
     tier: document.getElementById('filter-tier').value,
     role: document.getElementById('filter-role').value,
     status: document.getElementById('filter-status').value
   });
-  status.textContent = 'Loading accounts…';
+  status.textContent = attempt > 0 ? 'Server waking up, retrying…' : 'Loading accounts…';
   previous.disabled = next.disabled = true;
+  const timer = setTimeout(() => request.abort(), 25000);
   try {
-    const response = await adminFetch(`/admin/users?${query}`, {
-      signal: AbortSignal.any([request.signal, AbortSignal.timeout(12000)])
-    });
-    const data = await response.json();
-    if (!response.ok || !data.ok) throw new Error('Accounts are unavailable.');
+    const response = await adminFetch(`/admin/users?${query}`, { signal: request.signal });
+    clearTimeout(timer);
     if (usersRequest !== request) return;
-    if (page > data.totalPages) return loadUsers(data.totalPages);
-    usersPage = data.page;
+    if (response.status >= 500 && attempt < 1) {
+      await new Promise(r => setTimeout(r, 1500));
+      if (usersRequest !== request) return;
+      return loadUsers(page, attempt + 1);
+    }
+    const data = await response.json();
+    if (!response.ok || !data.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    if (usersRequest !== request) return;
+    const totalPages = Math.max(1, Number(data.totalPages || 1));
+    if (page > totalPages && totalPages >= 1) return loadUsers(totalPages, 0);
+    usersPage = Math.max(1, Number(data.page || 1));
     previous.disabled = usersPage <= 1;
-    next.disabled = usersPage >= data.totalPages;
-    status.textContent = `${fmtNum(data.total)} matching ${data.total === 1 ? "account" : "accounts"} · Page ${usersPage} of ${data.totalPages}`;
+    next.disabled = usersPage >= totalPages;
+    status.textContent = `${fmtNum(data.total)} matching ${data.total === 1 ? "account" : "accounts"} · Page ${usersPage} of ${totalPages}`;
     const pro = data.counts?.pro;
     const suspended = data.counts?.suspended;
     document.getElementById('kpi-u-total').textContent = fmtNum(data.total);
@@ -44,10 +51,17 @@ async function loadUsers(page = usersPage) {
       { label: 'Pro Pass', value: pro, color: '#15BE53' }
     ], { centerValue: fmtNum(data.total), centerLabel: 'Accounts' });
     renderTable(data.users || []);
-  } catch {
+  } catch (err) {
+    clearTimeout(timer);
     if (usersRequest !== request) return;
-    status.textContent = 'Could not load accounts. Use Refresh to retry.';
-    document.getElementById('users-tbody').innerHTML = '<tr><td colspan="6" class="empty-state">Accounts are unavailable.</td></tr>';
+    if (attempt < 1 && (err?.name === 'AbortError' || err?.name === 'TypeError')) {
+      await new Promise(r => setTimeout(r, 1500));
+      if (usersRequest !== request) return;
+      return loadUsers(page, attempt + 1);
+    }
+    const detail = err?.name === 'AbortError' ? 'Timed out' : (err?.message || 'Unavailable');
+    status.textContent = `Could not load accounts (${detail}). Click Refresh to retry.`;
+    document.getElementById('users-tbody').innerHTML = '<tr><td colspan="6" class="empty-state">Accounts are unavailable. Click Refresh to retry.</td></tr>';
   }
 }
 

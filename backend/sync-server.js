@@ -3214,19 +3214,25 @@ async function routeRequest(req, res) {
 
   // GET User List (Server-side paginated, filtered, sorted, redacted operational metadata)
   if (req.method === "GET" && urlObj.pathname === "/api/admin/users") {
-    const envName = planCatalog.getPaymentEnvironment(process.env.RAZORPAY_KEY_ID);
-    const data = await db.getUsersPaginated({
-      q: urlObj.searchParams.get("q") || "",
-      status: urlObj.searchParams.get("status") || "all",
-      tier: urlObj.searchParams.get("tier") || "all",
-      role: urlObj.searchParams.get("role") || "all",
-      sortBy: urlObj.searchParams.get("sortBy") || "createdAt",
-      sortDir: urlObj.searchParams.get("sortDir") || "desc",
-      page: Number(urlObj.searchParams.get("page") || 1),
-      pageSize: Number(urlObj.searchParams.get("pageSize") || 25),
-      environment: envName === "live" ? "live" : "test"
-    });
-    sendJson(res, 200, { ok: true, ...data });
+    try {
+      const envName = planCatalog.getPaymentEnvironment(process.env.RAZORPAY_KEY_ID);
+      const data = await db.getUsersPaginated({
+        q: urlObj.searchParams.get("q") || "",
+        status: urlObj.searchParams.get("status") || "all",
+        tier: urlObj.searchParams.get("tier") || "all",
+        role: urlObj.searchParams.get("role") || "all",
+        sortBy: urlObj.searchParams.get("sortBy") || "createdAt",
+        sortDir: urlObj.searchParams.get("sortDir") || "desc",
+        page: Number(urlObj.searchParams.get("page") || 1),
+        pageSize: Number(urlObj.searchParams.get("pageSize") || 25),
+        environment: envName === "live" ? "live" : "test"
+      });
+      const safeTotalPages = Math.max(1, Number(data.totalPages || 1));
+      sendJson(res, 200, { ok: true, ...data, totalPages: safeTotalPages });
+    } catch (err) {
+      console.error("[ADMIN_USERS_ERROR]", err?.code || "ERR", err?.message || err);
+      sendJson(res, 500, { ok: false, error: "Could not load accounts", code: err?.code || "USERS_ERROR" });
+    }
     return;
   }
 
