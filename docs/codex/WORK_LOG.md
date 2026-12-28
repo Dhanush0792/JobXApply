@@ -1,5 +1,12 @@
 # Work log
 
+## 2026-12-28 — Full SEO, AEO & GEO audit remediation
+
+- Fixed corrupted `<meta name="description">` HTML in `frontend/tools.html` (stray text outside closing quote).
+- Added machine-readable `frontend/pricing.md` (authoritative ₹0 Free / ₹199 Pro limits, checkout-disabled status) and linked it from `frontend/llms.txt` and `frontend/llms-full.txt`.
+- Completed `frontend/llms.txt` coverage by adding all 8 missing public URLs (43/43 sitemap URLs covered).
+- Added a scannable **Free Tier Reality (2026): India & Global ATS Checkers** table to `frontend/compare.html` covering JobXApply, Naukri ATS Checker, Vage, Mployee Me, Jobscan, Teal, FlowCV, and Reactive Resume.
+- Added valid JSON-LD (`WebPage` / `CollectionPage` / `AboutPage` / `SoftwareApplication`) to 10 key hub pages (now 37/43 sitemap URLs carry JSON-LD) and trimmed 8 landing-page titles/meta descriptions to prevent SERP truncation.
 ## 2026-12-26 — Reverse-engineer marketing, comparison hub, portal & free student SEO pages
 
 - Analyzed public growth/SEO/PLG engines of Simplify, Jobscan, Huntr, Teal, Naukri, LinkedIn, and Indeed, and documented the landscape teardown, simulated Marketing Council, ethical psychology hooks, and 4 zero-cost Marketing Loops in `docs/marketing/REVERSE_ENGINEER_AND_LOOPS_PLAYBOOK.md`.

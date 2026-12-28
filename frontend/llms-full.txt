@@ -36,6 +36,7 @@ Free includes unlimited basic autofill and application tracking. The current cat
 - Free internship guide & tracker: https://jobxapply.netlify.app/internships-application-guide.html
 - ATS Checker: https://jobxapply.netlify.app/ats-checker.html
 - Pricing: https://jobxapply.netlify.app/pricing.html
+- Structured pricing (Markdown): https://jobxapply.netlify.app/pricing.md
 - Comparison (vs Simplify, Jobscan, Huntr, Teal): https://jobxapply.netlify.app/compare.html
 - Privacy and terms: https://jobxapply.netlify.app/privacy-terms.html
 - Support: https://jobxapply.netlify.app/contact.html

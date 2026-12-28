@@ -37,6 +37,15 @@
 - [Cover Letter Builder & Guide](https://jobxapply.netlify.app/blog-cover-letter-that-gets-replies.html)
 - [AI Jobs vs Government Exams 2026 Planner](https://jobxapply.netlify.app/blog-ai-jobs-and-govt-exams-2026.html)
 - [AI & ATS Screening Truth + Bullet Upgrader](https://jobxapply.netlify.app/blog-ai-ats-screening-truth.html)
+- [All Free Career Tools Hub](https://jobxapply.netlify.app/tools.html)
+- [How JobXApply Works](https://jobxapply.netlify.app/how-it-works.html)
+- [About JobXApply](https://jobxapply.netlify.app/about.html)
+- [Autofill Lab Sandbox Info](https://jobxapply.netlify.app/autofill-lab-info.html)
+- [Why Resume Quality Matters](https://jobxapply.netlify.app/resume-importance.html)
+- [ATS-Friendly Resume Guide](https://jobxapply.netlify.app/blog-ats-friendly-resume.html)
+- [Reduce Repetitive Job Applications](https://jobxapply.netlify.app/blog-reduce-repetitive-applications.html)
+- [Safe Autofill Review Checklist](https://jobxapply.netlify.app/blog-safe-autofill-review.html)
+- [Structured Pricing (Markdown)](https://jobxapply.netlify.app/pricing.md)
 - [Full public documentation](https://jobxapply.netlify.app/llms-full.txt)
 
 The extension runs on supported Chromium browsers. Autofill and attachments depend on the employer's form. Review every field and submit on the employer's site. Match scores are estimates based on the job description and available evidence.
